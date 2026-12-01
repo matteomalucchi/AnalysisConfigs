@@ -45,7 +45,9 @@ events are copied as they are (no scores to add).
 
 With --update-config, the parquet path in the config.json of the PocketCoffea
 output (`dump_columns_as_arrays_per_chunk` and `save_chunk`) is overwritten
-with the output directory (the original values are kept as `<key>_unmerged`).
+with the output directory. The replaced values are saved as `<key>_old_<N>`
+(N = 1, 2, ... at each update, so `<key>_old_1` is the original directory written
+by PocketCoffea; the legacy `<key>_unmerged` is moved to `<key>_old_1`).
 
 With --remove-original (merge only), the original parquet files are removed
 once all the merges are done and checked: for each
@@ -124,8 +126,12 @@ SPANET_DERIVED_FEATURES = {"btag12_ratioSubLead", "btag_ratioAll"}
 
 # keys of config["workflow"]["workflow_options"] with the parquet directory
 CONFIG_KEYS = ("dump_columns_as_arrays_per_chunk", "save_chunk")
-# suffix of the keys keeping the original parquet directory (--update-config)
-UNMERGED_SUFFIX = "_unmerged"
+# --update-config saves the replaced parquet directory as <key>_old_<N> (N = 1, 2, ...
+# at each update, so <key>_old_1 is the one written by PocketCoffea)
+OLD_SUFFIX = "_old_"
+# key used by the previous versions of the script for the original directory
+# (moved to <key>_old_1 at the next update)
+LEGACY_UNMERGED_SUFFIX = "_unmerged"
 MERGED_NAME = "merged.parquet"
 # With models and --merge, the new parquet files are written in this
 # subdirectory of the (temporary) output, merged into MERGED_NAME and removed
@@ -361,33 +367,70 @@ def read_config(config_file):
         return json.load(f)
 
 
+def old_values(options, key):
+    """Values saved as <key>_old_<N> by --update-config, ordered by N (the
+    first one is the directory written by PocketCoffea)."""
+    prefix = key + OLD_SUFFIX
+    numbered = [
+        (int(k[len(prefix):]), v)
+        for k, v in options.items()
+        if k.startswith(prefix) and k[len(prefix):].isdigit()
+    ]
+    return [v for _, v in sorted(numbered)]
+
+
+def original_value(options, key):
+    """Directory written by PocketCoffea: <key>_old_1 (or the legacy
+    <key>_unmerged) if the config.json was updated, else the current one."""
+    old = old_values(options, key)
+    if old:
+        return old[0]
+    return options.get(key + LEGACY_UNMERGED_SUFFIX) or options.get(key)
+
+
 def parquet_dir_from_config(config_file, original):
     """
     Parquet directory saved in the config.json and its xrootd redirector (None
     if not a root:// url). With `original`, the directory written by
-    PocketCoffea (kept as <key>_unmerged by --update-config) is used instead of
+    PocketCoffea (kept as <key>_old_1 by --update-config) is used instead of
     the current one.
     """
     options = read_config(config_file)["workflow"]["workflow_options"]
     for key in CONFIG_KEYS:
-        value = (original and options.get(key + UNMERGED_SUFFIX)) or options.get(key)
+        value = original_value(options, key) if original else options.get(key)
         if value:
             return root_to_local(value), redirector_of(value)
     return None, None
 
 
 def update_config(config_file, new_dir):
-    """Overwrite the parquet directory in config_file with new_dir, keeping
-    the original value in <key>_unmerged."""
+    """Overwrite the parquet directory in config_file with new_dir, saving the
+    replaced value as <key>_old_<N> (first free N). Nothing is saved if the
+    value does not change."""
     config = read_config(config_file)
     options = config["workflow"]["workflow_options"]
     for key in CONFIG_KEYS:
-        original = options.get(key + UNMERGED_SUFFIX) or options.get(key)
-        if not original:
+        # move the legacy <key>_unmerged (original directory) to <key>_old_1
+        legacy = options.pop(key + LEGACY_UNMERGED_SUFFIX, None)
+        if legacy and not old_values(options, key):
+            options[f"{key}{OLD_SUFFIX}1"] = legacy
+        elif legacy:
+            options[key + LEGACY_UNMERGED_SUFFIX] = legacy
+        current = options.get(key)
+        if not current:
             continue
-        options[key + UNMERGED_SUFFIX] = original
-        options[key] = local_like(original, new_dir)
-        logger.info(f"config.json: {key} = {options[key]} (was {original})")
+        new_value = local_like(original_value(options, key), new_dir)
+        if new_value == current:
+            logger.info(f"config.json: {key} = {current} (unchanged)")
+            continue
+        n = 1
+        while f"{key}{OLD_SUFFIX}{n}" in options:
+            n += 1
+        options[f"{key}{OLD_SUFFIX}{n}"] = current
+        options[key] = new_value
+        logger.info(
+            f"config.json: {key} = {new_value} (was {current}, saved as {key}{OLD_SUFFIX}{n})"
+        )
     tmp_file = config_file + ".tmp"
     with open(tmp_file, "w") as f:
         json.dump(config, f, indent=2)
@@ -1707,7 +1750,8 @@ def parse_args(argv=None):
         default=None,
         help="Overwrite the parquet directory (dump_columns_as_arrays_per_chunk and "
         "save_chunk) in the config.json of --input with the output directory (the "
-        "original values are kept as <key>_unmerged)",
+        "replaced values are saved as <key>_old_1, <key>_old_2, ...; <key>_old_1 is the "
+        "original one written by PocketCoffea)",
     )
     parser.add_argument(
         "--overwrite",
@@ -1933,7 +1977,7 @@ def main(argv=None):
         remove_original_files(parquet_dir, merged, remove_redirector, cfg["merge_threads"])
         if cfg["update_config"]:
             logger.info(
-                f"The <key>{UNMERGED_SUFFIX} entries of {config_file} point to the removed "
+                f"The <key>{OLD_SUFFIX}1 entries of {config_file} point to the removed "
                 "original files"
             )
     logger.info(f"Done: output in {output}")

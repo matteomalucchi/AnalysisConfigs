@@ -38,7 +38,7 @@ all the options and the ONNX models, documented in
 | `-o/--output` | `output` | Output directory. Default for parquet columns: `merged_parquet_files` (merge only), `onnx_parquet_files` or `onnx_merged_parquet_files` (with models) next to the parquet directory. Needed for the coffea columns. |
 | `-j/--workers` | `workers` | Parallel processes for the ONNX evaluation (default 1). Without models, threads reading the files to merge (`merge_threads`, default 32). |
 | `--merge/--no-merge` | `merge` | Merge the parquet files into one `merged.parquet` per directory (default: on without models, off with models). |
-| `--update-config` | `update_config` | Overwrite `dump_columns_as_arrays_per_chunk` and `save_chunk` in the `config.json` of the input with the output directory (keeping the same `root://` redirector, if any), so that the scripts reading the columns through the `config.json` (e.g. ML_pytorch) use it directly. The original paths are kept as `<key>_unmerged`. With models it also sets `copy_unprocessed: true`, so that the output contains all the columns. |
+| `--update-config` | `update_config` | Overwrite `dump_columns_as_arrays_per_chunk` and `save_chunk` in the `config.json` of the input with the output directory (keeping the same `root://` redirector, if any), so that the scripts reading the columns through the `config.json` (e.g. ML_pytorch) use it directly. The replaced paths are saved as `<key>_old_1`, `<key>_old_2`, ... (one per update; `<key>_old_1` is the original one written by PocketCoffea, the legacy `<key>_unmerged` is moved there). With models it also sets `copy_unprocessed: true`, so that the output contains all the columns. |
 | `--overwrite` | `overwrite` | Produce again the output files that already exist (skipped by default). |
 | `--remove-original` | `remove_original` | Merge only: after all the merges, check for each `<dataset>/<category>/<variation>` that the merged file has the same number of events as the original files (counted while merging) and that the original files did not change, then remove the original files and the directories left empty. If any check fails nothing is removed and the script fails. |
 | `--tmp-dir` | `tmp_dir` | Local directory where the files are produced before being copied to `/pnfs` (see below). |
@@ -55,7 +55,7 @@ ONNX options `models`, `chunk_size`, `overwrite_columns`, `copy_unprocessed`, `p
 
 - **Input**: with a PocketCoffea output directory, the parquet directory is read from
   `dump_columns_as_arrays_per_chunk` in its `config.json` (or from `parquet_input`). When merging
-  only, the original directory (`<key>_unmerged`) is used if the `config.json` was already updated;
+  only, the original directory (`<key>_old_1`, or the legacy `<key>_unmerged`) is used if the `config.json` was already updated;
   with models, the current one (e.g. the merged files). With models, if the coffea files contain the
   columns, those are used instead.
 - **Inputs of the models**: each model takes the same input dictionary as the standard run, loaded
