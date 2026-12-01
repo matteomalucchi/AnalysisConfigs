@@ -36,12 +36,27 @@ from configs.HH4b_common.vbf_jet_collections import (
 )
 from configs.VBF_HH4b.workflow import VBFHH4bProcessor
 
+
+##########################################################################
+
+# regions
 BASELINE = False
 VBF_REGIONS = False
 SIGNAL_REGION = False
-SPANET_TRAINING = True
+
+# modes
+SPANET_TRAINING = False
+DATA_SCULPTING = True
 TRAIN_BKG_MORPHING = False
 APPLY_BKG_MORPHING = False
+
+
+# year = ["2022_postEE", "2022_preEE", "2023_preBPix", "2023_postBPix", "2024", "2025"]
+year = ["2024"]
+# year = ["2025"]
+# year = ["2022_postEE"]
+
+##########################################################################
 
 
 localdir = os.path.dirname(os.path.abspath(__file__))
@@ -49,11 +64,6 @@ localdir = os.path.dirname(os.path.abspath(__file__))
 # Loading default parameters
 default_parameters = defaults.get_default_parameters()
 defaults.register_configuration_dir("config_dir", localdir)
-
-# year = ["2022_postEE", "2022_preEE", "2023_preBPix", "2023_postBPix", "2024", "2025"]
-# year = ["2024"]
-year = ["2025"]
-# year = ["2022_postEE"]
 
 # adding object preselection
 parameters = defaults.merge_parameters_from_files(
@@ -181,6 +191,8 @@ elif TRAIN_BKG_MORPHING:
     sample_groups = ["data_jme", "data_parkinghh"]
 elif SPANET_TRAINING:
     sample_groups = ["spanet_ggF", "official_ggF", "VBF", "ZZ_ZH"]
+elif DATA_SCULPTING:
+    sample_groups = ["data_jme", "data_parkinghh"]
 else:
     sample_groups = ["official_ggF", "VBF", "ZZ_ZH", "data_jme", "data_parkinghh"]
 
@@ -212,7 +224,7 @@ categories_dict.pop("4b_region", None)
 if BASELINE:
     categories_dict = {"baseline": [passthrough]}
 
-if SPANET_TRAINING:
+if SPANET_TRAINING or DATA_SCULPTING:
     categories_dict = {}
     categories_dict = define_single_category("4b_region")
     if SIGNAL_REGION:
