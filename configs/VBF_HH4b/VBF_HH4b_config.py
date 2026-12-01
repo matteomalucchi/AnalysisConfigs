@@ -39,8 +39,8 @@ from configs.VBF_HH4b.workflow import VBFHH4bProcessor
 BASELINE = False
 VBF_REGIONS = False
 SIGNAL_REGION = False
-SPANET_TRAINING = False
-TRAIN_BKG_MORPHING = True
+SPANET_TRAINING = True
+TRAIN_BKG_MORPHING = False
 APPLY_BKG_MORPHING = False
 
 
@@ -50,8 +50,9 @@ localdir = os.path.dirname(os.path.abspath(__file__))
 default_parameters = defaults.get_default_parameters()
 defaults.register_configuration_dir("config_dir", localdir)
 
-# year = ["2022_postEE", "2022_preEE", "2023_preBPix", "2023_postBPix", "2024"]
-year = ["2024"]
+# year = ["2022_postEE", "2022_preEE", "2023_preBPix", "2023_postBPix", "2024", "2025"]
+# year = ["2024"]
+year = ["2025"]
 # year = ["2022_postEE"]
 
 # adding object preselection
@@ -146,15 +147,52 @@ sample_data_jme_list = ["DATA_JetMET_HH4bResolved"]
 
 sample_data_parkinghh_list = ["DATA_ParkingHH"]
 
-sample_list = (
-    []
-    # + sample_spanet_ggF_list
-    # + sample_official_ggF_list
-    # + sample_VBF_list
-    # + sample_ZZ_ZH_list
-    # + sample_data_jme_list
-    + sample_data_parkinghh_list
-)
+# Years in which each group of samples exists in the skimmed dataset JSONs
+# (JetMET and ParkingHH cover complementary eras of 2023_preBPix: Cv1-2 / Cv3-4)
+ALL_RUN3_YEARS = [
+    "2022_preEE",
+    "2022_postEE",
+    "2023_preBPix",
+    "2023_postBPix",
+    "2024",
+    "2025",
+]
+sample_groups_years = {
+    "spanet_ggF": (sample_spanet_ggF_list, ["2022_postEE"]),
+    "official_ggF": (sample_official_ggF_list, ALL_RUN3_YEARS),
+    "VBF": (sample_VBF_list, ALL_RUN3_YEARS),
+    "ZZ_ZH": (
+        sample_ZZ_ZH_list,
+        ["2022_postEE", "2023_preBPix", "2023_postBPix", "2024", "2025"],
+    ),
+    "data_jme": (sample_data_jme_list, ["2022_preEE", "2022_postEE", "2023_preBPix"]),
+    "data_parkinghh": (
+        sample_data_parkinghh_list,
+        ["2023_preBPix", "2023_postBPix", "2024"],
+    ),
+}
+
+# Groups of samples to process depending on the running mode
+# (same priority as the categories: APPLY_BKG_MORPHING > TRAIN_BKG_MORPHING
+# > SPANET_TRAINING > default)
+if APPLY_BKG_MORPHING:
+    sample_groups = ["data_jme", "data_parkinghh"]
+elif TRAIN_BKG_MORPHING:
+    sample_groups = ["data_jme", "data_parkinghh"]
+elif SPANET_TRAINING:
+    sample_groups = ["spanet_ggF", "official_ggF", "VBF", "ZZ_ZH"]
+else:
+    sample_groups = ["official_ggF", "VBF", "ZZ_ZH", "data_jme", "data_parkinghh"]
+
+# Keep only the groups available in at least one of the requested years
+sample_list = [
+    sample
+    for group in sample_groups
+    if any(y in sample_groups_years[group][1] for y in year)
+    for sample in sample_groups_years[group][0]
+]
+if not sample_list:
+    raise ValueError(f"No samples available for years {year} and groups {sample_groups}")
 
 
 # Define the categories to save
