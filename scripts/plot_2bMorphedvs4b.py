@@ -319,35 +319,37 @@ cat_col_data, total_datasets_list = get_columns_from_files(
     float32=True,
 )
 
-# If a preW/postW category is missing in the files, build it from its
-# counterpart (no event duplication, arrays are shared):
-# - missing preW: use the postW columns with the weight set to 1 (no morphing)
+# Build the preW/postW categories (no event duplication, arrays are shared):
 # - missing postW: point to the preW category if it has the WEIGHT_COLUMN
+# - preW: always WEIGHT_COLUMN=1 (no morphing), even if the column is present.
+#   If missing, it is built from the postW category.
+# postW is done first, since it needs the original weights of preW.
 for cat in needed_categories:
-    if cat in cat_col_data:
+    if "postW" not in cat or cat in cat_col_data:
         continue
-    if "preW" in cat:
-        cat_other = cat.replace("preW", "postW")
-    elif "postW" in cat:
-        cat_other = cat.replace("postW", "preW")
-    else:
-        continue
-    cols_other = cat_col_data.get(cat_other)
-    if cols_other is None:
-        continue
-    if "preW" in cat:
+    cat_preW = cat.replace("postW", "preW")
+    cols_preW = cat_col_data.get(cat_preW)
+    if cols_preW is not None and WEIGHT_COLUMN in cols_preW:
         print(
-            f"WARNING: {cat} not found in the files, using {cat_other} with {WEIGHT_COLUMN}=1"
+            f"WARNING: {cat} not found in the files, using {cat_preW} (has {WEIGHT_COLUMN})"
         )
-        # shallow copy: only the weight column is replaced. The weight column
-        # may be missing in postW: use the length of any column
-        cat_col_data[cat] = dict(cols_other)
-        cat_col_data[cat][WEIGHT_COLUMN] = np.ones(len(next(iter(cols_other.values()))))
-    elif WEIGHT_COLUMN in cols_other:
+        cat_col_data[cat] = cols_preW
+for cat in needed_categories:
+    if "preW" not in cat:
+        continue
+    cols = cat_col_data.get(cat)
+    if cols is None:
+        cat_postW = cat.replace("preW", "postW")
+        cols = cat_col_data.get(cat_postW)
+        if cols is None:
+            continue
         print(
-            f"WARNING: {cat} not found in the files, using {cat_other} (has {WEIGHT_COLUMN})"
+            f"WARNING: {cat} not found in the files, using {cat_postW} with {WEIGHT_COLUMN}=1"
         )
-        cat_col_data[cat] = cols_other
+    # shallow copy, so that a postW pointing to the same columns keeps its
+    # weights. The weight column may be missing: use the length of any column
+    cat_col_data[cat] = dict(cols)
+    cat_col_data[cat][WEIGHT_COLUMN] = np.ones(len(next(iter(cols.values()))))
 
 cat_col_mc = None
 if args.input_mc:
