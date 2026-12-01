@@ -40,8 +40,8 @@ BASELINE = False
 VBF_REGIONS = False
 SIGNAL_REGION = False
 SPANET_TRAINING = False
-TRAIN_BKG_MORPHING = False
-APPLY_BKG_MORPHING = True
+TRAIN_BKG_MORPHING = True
+APPLY_BKG_MORPHING = False
 
 
 localdir = os.path.dirname(os.path.abspath(__file__))
@@ -51,8 +51,8 @@ default_parameters = defaults.get_default_parameters()
 defaults.register_configuration_dir("config_dir", localdir)
 
 # year = ["2022_postEE", "2022_preEE", "2023_preBPix", "2023_postBPix", "2024"]
-# year = ["2024"]
-year = ["2022_postEE"]
+year = ["2024"]
+# year = ["2022_postEE"]
 
 # adding object preselection
 parameters = defaults.merge_parameters_from_files(
@@ -152,8 +152,8 @@ sample_list = (
     # + sample_official_ggF_list
     # + sample_VBF_list
     # + sample_ZZ_ZH_list
-    + sample_data_jme_list
-    # + sample_data_parkinghh_list
+    # + sample_data_jme_list
+    + sample_data_parkinghh_list
 )
 
 
@@ -216,7 +216,7 @@ if APPLY_BKG_MORPHING:
 column_list = []
 
 # Add SPANet training inputs
-if not config_options_dict["spanet"]:
+if not config_options_dict["spanet"] and not config_options_dict["run2"]:
     if not config_options_dict["vbf_analysis"]:
         column_list += get_columns_list(
             SPANET_TRAINING_DEFAULT_COLUMNS_BTWP, not config_options_dict["save_chunk"]
