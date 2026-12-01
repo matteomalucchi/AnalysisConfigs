@@ -11,7 +11,11 @@ in the same way on top of both.
 
 On data, the categories whose name contains `postW` get the background morphing weight
 `bkg_morphing_dnn_weight` (the `preW` ones are the same selection without it), and, with
-`bkg_morphing_spread_dnn`, also save `bkg_morphing_spread_dnn_weights`.
+`bkg_morphing_spread_dnn`, also save `bkg_morphing_spread_dnn_weights`. With `bkg_morphing_dnn`
+only the `postW` categories are saved: their `preW` counterparts (first approach) and the
+unweighted `SR2M` / `CR2M` (second approach) are not created, since they have the same cuts. The
+plotting script `plot_2bMorphedvs4b.py` rebuilds a missing `preW` category from the `postW` one
+with weight 1 (see [plotting.md](plotting.md)).
 
 ## First approach
 
@@ -38,11 +42,12 @@ The category name is the concatenation of the building blocks (`define_single_ca
 | --- | --- |
 | `4b_region` | always (4b, no mass-plane cut), except with `vr1`, where it is added only without `spanet` and `run2` |
 | `4b_signal_region`, `4b_control_region` | always |
-| `2b_signal_region_preW`, `2b_control_region_preW` | always (`4b_*_preW` with `mixeddata`) |
+| `2b_signal_region_preW`, `2b_control_region_preW` | without `bkg_morphing_dnn` (`4b_*_preW` with `mixeddata`) |
 | `2b_signal_region_postW`, `2b_control_region_postW`, `2b_region_postW` | `bkg_morphing_dnn` (`4b_signal_region_postW`, `4b_control_region_postW` with `mixeddata`) |
-| `4b_signal_region_blind`, `2b_signal_region_preW_blind`, `2b_signal_region_postW_blind` | `blind` (`4b_*` instead of `2b_*` with `mixeddata`) |
-| `4b_signal_region_high_score`, `2b_signal_region_preW_high_score`, `2b_signal_region_postW_high_score` (and their `_blind` versions with `blind`) | `sig_bkg_dnn` (`high_score_reg` in `HH4b_parton_matching_config.py`; `4b_*` instead of `2b_*` with `mixeddata`) |
-| `4b_VR1_signal_region`, `4b_VR1_control_region`, `2b_VR1_signal_region_preW`, `2b_VR1_control_region_preW` | `vr1`, instead of all the above |
+| `4b_signal_region_blind`, `2b_signal_region_preW_blind` (without `bkg_morphing_dnn`), `2b_signal_region_postW_blind` (with `bkg_morphing_dnn`) | `blind` (`4b_*` instead of `2b_*` with `mixeddata`) |
+| `4b_signal_region_high_score`, `2b_signal_region_preW_high_score` (without `bkg_morphing_dnn`), `2b_signal_region_postW_high_score` (with `bkg_morphing_dnn`), and their `_blind` versions with `blind` | `sig_bkg_dnn` (`high_score_reg` in `HH4b_parton_matching_config.py`; `4b_*` instead of `2b_*` with `mixeddata`) |
+| `4b_VR1_signal_region`, `4b_VR1_control_region` | `vr1`, instead of all the above |
+| `2b_VR1_signal_region_preW`, `2b_VR1_control_region_preW` | `vr1`, without `bkg_morphing_dnn` |
 | `2b_VR1_signal_region_postW`, `2b_VR1_control_region_postW` | `vr1` and `bkg_morphing_dnn` |
 | `<category>_sf_btag` | `btag_sf_comp` (b-tag SF configs of `configs/HH4b_btagging`): a copy of every category |
 | VBF and ggF categories | `vbf_analysis`, see [below](#vbf-and-ggf-categories) |
@@ -74,9 +79,10 @@ The category name is the concatenation of the building blocks (`define_single_ca
 
 | Category | Created when |
 | --- | --- |
-| `SR3T1M`, `CR3T1M`, `SR3T1L`, `CR3T1L`, `SR2M`, `CR2M`, `SR3MnT` | always |
+| `SR3T1M`, `CR3T1M`, `SR3T1L`, `CR3T1L`, `SR3MnT` | always |
+| `SR2M`, `CR2M` | without `bkg_morphing_dnn` |
 | `SR3M`, `CR3M`, `SR4M`, `CR4M` | always (empty in 2022-2023) |
-| `SR2M_postW`, `CR2M_postW` | `bkg_morphing_dnn` |
+| `SR2M_postW`, `CR2M_postW` | `bkg_morphing_dnn`, instead of `SR2M`, `CR2M` |
 | `SR3T1M_blind`, `SR3T1L_blind` | `blind` |
 | VBF and ggF categories | `vbf_analysis`, see [below](#vbf-and-ggf-categories) |
 
@@ -118,7 +124,7 @@ The approaches differ in the definition of the VBF jets, in the $m_{jj}$/$\Delta
 | Approach | Function | $m_{jj}$, $\Delta\eta$ cuts | `<name>` |
 | --- | --- | --- | --- |
 | `first` | `define_first_approach_vbf_categories` | yes | `4b_signal_region`, `4b_control_region`; with `bkg_morphing_dnn` also `2b_signal_region_postW`, `2b_control_region_postW` (`4b_*_postW` with `mixeddata`) |
-| `second` | `define_second_approach_vbf_categories` | no | `SR3T1M`, `CR3T1M`, `SR3T1L`, `CR3T1L` (2022-2023, `SECOND_APPROACH_VBF_BTAG_CATEGORIES`), `SR4M`, `CR4M` (2024-2025), `SR2M`, `CR2M`; with `bkg_morphing_dnn` also `SR2M_postW`, `CR2M_postW` |
+| `second` | `define_second_approach_vbf_categories` | no | `SR3T1M`, `CR3T1M`, `SR3T1L`, `CR3T1L` (2022-2023, `SECOND_APPROACH_VBF_BTAG_CATEGORIES`), `SR4M`, `CR4M` (2024-2025), `SR2M`, `CR2M` (replaced by `SR2M_postW`, `CR2M_postW` with `bkg_morphing_dnn`) |
 
 e.g. `vbf_4b_signal_region` / `ggf_4b_signal_region` (first) and `vbf_SR3T1M` /
 `ggf_SR3T1M` (second). In the first approach, when a `vbf_discriminator` is set,

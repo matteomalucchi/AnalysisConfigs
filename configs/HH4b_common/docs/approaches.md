@@ -34,8 +34,10 @@ share and where they differ. The objects are described in [jets.md](jets.md), th
   `jet_veto_map_regressed_pt`).
 - **Higgs pairing**: SPANet (`spanet`) or the Run-2 $D_{HH}$ algorithm (`run2`) on
   `JetGoodHiggs`, with the same code (`run2_matching_algorithm`): in each pairing the leading
-  Higgs candidate is the one with the higher pt, and among the pairings with $D_{HH}$ within 30
-  GeV of the best one the tie-break chooses the highest pt (the variable differs, see below).
+  Higgs candidate is the one with the higher pt. The pairing with the smallest $D_{HH}$ is
+  chosen, unless the two smallest $D_{HH}$ differ by less than 30 GeV: then the tie-break
+  chooses, between these two pairings only, the one with the higher Higgs candidate pt (the pt
+  variable differs, see below).
 - **2025**: treated as 2024 in both approaches: same HLT paths (and L1 seeds in the first
   approach), same object and event preselection, same b-tag categories and the same `pt_cut_HE`
   mitigation (extended to 2025 in `params/jets_calibration_regression_json.yaml`).
@@ -46,8 +48,9 @@ share and where they differ. The objects are described in [jets.md](jets.md), th
   [categories.md](categories.md#vbf-and-ggf-categories)), with the same VBF pair from SPANet
   when the model predicts it.
 - **Background estimate**: a DNN reweighting a lower-b-tag region to the signal b-tag region,
-  trained in the control region and applied in the signal region (`preW`/`postW` categories);
-  only the regions change.
+  trained in the control region and applied in the signal region (`postW` categories, with the
+  morphing weights on data); only the regions change. With `bkg_morphing_dnn` only the `postW`
+  categories are saved: the `preW` ones (same cuts, no weights) are created only without it.
 
 ## Differences
 
@@ -60,15 +63,15 @@ share and where they differ. The objects are described in [jets.md](jets.md), th
 | Skim | HLT and L1 seeds (`get_L1sel`, unless `noL1`) | HLT only, no L1 seed requirement |
 | Event preselection | `hh4b_presel_era_dependent` (default, `era_dependent_presel`): **A** (2022, 2023 preBPix JetMET data) pt > 80, 60, 45, 35 GeV and mean b-tag score of the 2 leading b-tag jets > 0.65; **B** (2023 preBPix ParkingHH and MC, 2023 postBPix) pt > 35, 35, 35, 30 GeV and mean > 0.55; **C** (2024, 2025) pt > 30 GeV and ≥ 2 jets passing the UParT medium WP. Without `era_dependent_presel`: A in every year (`hh4b_presel`) | `hh4b_presel_second_approach`: ≥ 4 `JetGood` with pt > 70, 50, 40, 35 GeV (2022) or 30 GeV (2023-2025), ≥ 2 `JetGood` with pt > 30 GeV passing the medium WP of the year's tagger, mean of the 2 highest b-tag scores > 0.65 (2022) / 0.55 (2023), no cut in 2024-2025 |
 | HT | sum of all the `JetGood` pt | sum of the `JetGood` pt above 30 GeV (`SECOND_APPROACH_HT_MIN_PT`) |
-| $D_{HH}$ tie-break | highest lab-frame pt of the two Higgs candidates | pt of the Higgs candidates in the HH rest frame (as in HIG-20-005) |
+| $D_{HH}$ tie-break (between the two pairings with the smallest $D_{HH}$) | highest lab-frame pt of the two Higgs candidates | pt of the Higgs candidates in the HH rest frame (as in HIG-20-005) |
 | VBF candidates (`JetVBF`) | pt > 25 GeV, \|η\| < 4.7, tight ID with lepton veto, no b-tag requirement | pt > 30 GeV, \|η\| < 4.7, tight ID, not passing the medium WP of the year's tagger (`max_btag_wp: M`) |
 | VBF pair (without a SPANet prediction) | the pair leading in $m_{jj}$ | the leading-pt jet and the leading-pt jet with $\eta_1 \eta_2 < 0$, if present |
 | VBF selection | ≥ 2 VBF jets, $m_{jj}$ > 400 GeV, $\Delta\eta$ > 3.5 | ≥ 2 VBF jets, no $m_{jj}$/$\Delta\eta$ cut |
 | Mass plane | circular: SR $R_{HH}$ < 30 GeV, CR 30 ≤ $R_{HH}$ < 55 GeV (80 GeV with `expandCR`), around (125, 120) GeV | SR = $X_{HH}$ < 30 GeV ∪ $X_{ZZ}$ < 2.6 ∪ $X_{ZH}$ < 1.9 ∪ $X_{HZ}$ < 1.9; CR = (52 < $M_{H1}$ < 180 GeV) ∩ (50 < $M_{H2}$ < 173 GeV) outside the SR |
 | b-tag categories | `4b` / `2b`: 3rd and 4th b-tag jets above / below 0.2605 | `3T1M`, `3T1L`, `2M`, `3MnT`, and `3M`, `4M` in 2024-2025, with the WPs of the year's tagger |
 | Signal regions | `4b_signal_region` | `SR3T1M`, `SR3T1L` (2022-2023), `SR4M` (2024-2025) |
-| Background estimate | 2b → 4b: `2b_*_preW` / `2b_*_postW` | 2M → 3T1M: training CR2M → CR3T1M, weights applied in `SR2M_postW` / `CR2M_postW`; 3MnT for the training of SR3T1L |
-| VBF and ggF inclusive categories | `4b_signal_region`, `4b_control_region` (+ `2b_*_postW`) | `SR/CR3T1M`, `SR/CR3T1L` (2022-2023), `SR/CR4M` (2024-2025), `SR/CR2M` (+ `_postW`) |
+| Background estimate | 2b → 4b: `2b_*_preW` without `bkg_morphing_dnn`, `2b_*_postW` with it | 2M → 3T1M: training CR2M → CR3T1M, weights applied in `SR2M_postW` / `CR2M_postW` (which replace `SR2M` / `CR2M` with `bkg_morphing_dnn`); 3MnT for the training of SR3T1L |
+| VBF and ggF inclusive categories | `4b_signal_region`, `4b_control_region` (+ `2b_*_postW`) | `SR/CR3T1M`, `SR/CR3T1L` (2022-2023), `SR/CR4M` (2024-2025), `SR/CR2M` (`SR/CR2M_postW` with `bkg_morphing_dnn`) |
 | Validation regions | `vr1` (mass plane centred at (185, 180) GeV) | `SR3MnT` |
 
 Not implemented in the second approach: the offline-online trigger object matching (2022-2023)

@@ -65,7 +65,7 @@ created — if no model at all is given (and `boosted` is `False`), only the
 | --- | --- | --- |
 | `spanet` | `""` | Jet-to-Higgs pairing model. If set, the pairing comes from SPANet instead of the Run-2 $D_{HH}$ algorithm or the gen-level truth matching. It also fills the pairing-probability variables (`Delta_pairing_probabilities`, `Arctanh_Delta_pairing_probabilities`, ...). |
 | `vbf_discriminator` | `""` | ggF vs VBF classifier, producing `VBF_ggF_score`. It can be the *same file* as `spanet` (the class-probability output of the pairing model is used) or a standalone model, in which case `vbf_discriminator_input_variables` and `max_num_jets_vbf_discriminator` must also be set. Requires `vbf_analysis=True`. |
-| `bkg_morphing_dnn` | `""` | DNN reweighting the 2b (or mixed) data to the 4b data. Produces the per-event `bkg_morphing_dnn_weight`, applied as a weight in the `*_postW` categories, and enables the creation of those categories. |
+| `bkg_morphing_dnn` | `""` | DNN reweighting the 2b (or mixed) data to the 4b data. Produces the per-event `bkg_morphing_dnn_weight`, applied as a weight in the `*_postW` categories, and creates those categories in place of the unweighted `preW` ones (and of `SR2M`/`CR2M` in the second approach), see [categories.md](categories.md). |
 | `sig_bkg_dnn` | `""` | Signal vs background classifier, producing `sig_bkg_dnn_score`. It enables the score histograms, the `high_score` categories and the blinding cut. |
 | `bkg_morphing_spread_dnn` | `""` | Ensemble of morphing models used to estimate the spread (systematic uncertainty) of the morphing weights. Saves `bkg_morphing_spread_dnn_weights` for data in the `postW` categories. Not implemented for the boosted analysis. |
 
