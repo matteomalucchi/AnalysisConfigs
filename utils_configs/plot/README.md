@@ -473,7 +473,7 @@ You can pass multiple options together:
 | `legend_loc`         | str   | `"best"` | Legend position on main plot           |
 | `legend_ratio`       | bool  | `False`  | Show legend in ratio plot              |
 | `legend_ratio_loc`   | str   | `"best"` | Legend position for ratio plot         |
-| `pull`               | bool  | `False`  | Add pull plot below the ratio plot (1D, needs a reference) |
+| `pull`               | bool  | `False`  | Add pull plot below the ratio plot (1D, needs a global `is_reference` or per-series `ratio_reference`) |
 | `set_ylim_pull`      | float | `0`      | If set, pull y-range is `[-value, value]` |
 | `legend_pull`        | bool  | `False`  | Show legend in pull plot               |
 | `legend_pull_loc`    | str   | `"best"` | Legend position for pull plot          |
@@ -512,6 +512,8 @@ series_dict = {
 * `"bin_edges_plotting"`: array of custom bin edges (for visual representation only)
 * `"legend_name"` / `"legend_name_ratio"`: custom labels
 * `"appear_in_legend"`: include/exclude from legend
+* `"is_reference"`: global reference of the ratio plot (only one series)
+* `"ratio_reference"`: name of another series used as the reference of the ratio of *this* series only. Allows several independent ratios in the same ratio panel (e.g. signal test/train and background test/train); the referenced series are drawn as uncertainty bands around 1. Can be combined with a global `"is_reference"` series. Also used as the reference of the pull plot and χ² of that series.
 * `"syst_unc"`: absolute systematic uncertainty per bin, symmetric (array) or asymmetric (`[down, up]`) (see pull/systematics example)
 * `"syst_color"` / `"syst_facecolor"` / `"syst_hatch"`: style of the systematic band
 * `"histtype_pull"`: histtype in the pull plot (default `"fill"`)

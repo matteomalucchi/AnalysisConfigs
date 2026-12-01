@@ -241,6 +241,9 @@ class HEPPlotter:
             series_dict : dict
                 Dictionary mapping names to {name:{"data": hist.Hist, "style": dict}}.
                 To plot the ratio plot, the reference histogram must include {"is_reference": True} inside the style dict.
+                Alternatively, a series can include {"ratio_reference": <name of another series>}
+                inside its style dict to plot its ratio w.r.t. that series only (several
+                independent ratios can be drawn in the same ratio panel this way).
                 The pull plot is drawn below the ratio plot if set_options(pull=True) is used.
                 Use {"plot_pull": False} inside the style dict to exclude a histogram from the pull plot (default True).
                 Optional systematic uncertainties can be passed with {"syst_unc": array} inside the style dict
@@ -691,19 +694,41 @@ class HEPPlotter:
         """Plot 1D histograms with optional ratio plot."""
 
         ratio_plot, ref_name = self._validate_inputs(self.series_dict)
-        pull_plot = self.pull and ratio_plot
-        ratio_plot = ratio_plot or self._ratio_hists
+        # per-series references: {"ratio_reference": <name>} in the style of a
+        # series plots its ratio w.r.t. the series <name> instead of the global
+        # reference, so several independent ratios can share the ratio panel
+        per_series_refs = {
+            name: props.get("style", {})["ratio_reference"]
+            for name, props in self.series_dict.items()
+            if props.get("style", {}).get("ratio_reference") is not None
+        }
+        for name, ref in per_series_refs.items():
+            if ref not in self.series_dict:
+                raise ValueError(
+                    f"ratio_reference '{ref}' of series '{name}' not found in series_dict."
+                )
+        referenced_names = set(per_series_refs.values())
+        # pull needs a reference histogram (global or per-series)
+        pull_plot = self.pull and (ratio_plot or bool(per_series_refs))
+        ratio_plot = ratio_plot or bool(per_series_refs) or self._ratio_hists
 
         fig, ax, ax_ratio, ax_pull = self._create_figure(ratio_plot, pull_plot)
 
         ref_hist = self.series_dict[ref_name]["data"] if ref_name else None
         if self.normalize_1d_histo and ref_hist is not None:
             ref_hist = self._normalize(ref_hist)
-        ref_syst_unc = (
-            self.series_dict[ref_name].get("style", {}).get("syst_unc", None)
-            if ref_name
-            else None
-        )
+
+        def _get_reference_hist(name):
+            """Reference histogram of a per-series ratio, normalized and rebinned
+            consistently with how the series itself is drawn."""
+            props = self.series_dict[name]
+            h = props["data"]
+            if self.normalize_1d_histo:
+                h = self._normalize(h)
+            edges = props.get("style", {}).get("bin_edges_plotting", None)
+            if edges is not None:
+                h = self._set_plotting_binning(h, edges)
+            return h
 
         for index, (name, props) in enumerate(self.series_dict.items()):
 
@@ -767,6 +792,25 @@ class HEPPlotter:
                 if isinstance(style[key], list):
                     style[key] = style[key][-1]
 
+            # reference of the ratio of this series: the per-series one if
+            # given, the series itself if it is referenced by other series
+            # (drawn as the uncertainty band around 1), else the global one
+            if name in per_series_refs:
+                series_ref_name = per_series_refs[name]
+                series_ref_hist = _get_reference_hist(series_ref_name)
+            elif name in referenced_names:
+                series_ref_name = name
+                series_ref_hist = hist_1d
+                is_ref = True
+            else:
+                series_ref_name = ref_name
+                series_ref_hist = ref_hist
+            series_ref_syst_unc = (
+                self.series_dict[series_ref_name].get("style", {}).get("syst_unc", None)
+                if series_ref_name
+                else None
+            )
+
             # systematic uncertainties (symmetric or [down, up]): plotted as a band,
             # separately from stat or summed in quadrature with stat
             rel_syst_unc = None
@@ -795,28 +839,39 @@ class HEPPlotter:
                 )
 
             # histograms used for chi2 and pull: include syst if summed in quadrature
-            hist_cmp, ref_cmp = hist_1d, ref_hist
-            if self.sum_syst_in_quadrature and ref_hist is not None and not is_ref:
+            hist_cmp, ref_cmp = hist_1d, series_ref_hist
+            if (
+                self.sum_syst_in_quadrature
+                and series_ref_hist is not None
+                and not is_ref
+            ):
                 if syst_unc is not None:
-                    hist_cmp = self._add_syst_to_variances(hist_1d, syst_unc, ref_hist)
-                if ref_syst_unc is not None:
+                    hist_cmp = self._add_syst_to_variances(
+                        hist_1d, syst_unc, series_ref_hist
+                    )
+                if series_ref_syst_unc is not None:
                     ref_cmp = self._add_syst_to_variances(
-                        ref_hist, ref_syst_unc, hist_1d
+                        series_ref_hist, series_ref_syst_unc, hist_1d
                     )
 
-            if self._plot_chi_square and ratio_plot and not is_ref:
+            if (
+                self._plot_chi_square
+                and ratio_plot
+                and not is_ref
+                and series_ref_hist is not None
+            ):
                 self._apply_chi_square(ax, hist_cmp, ref_cmp, index, style, name=name)
 
             if self._plot_mean_std:
                 self._apply_mean_std(ax, hist_1d, name, style, index)
 
             # ratio
-            if ratio_plot and ax_ratio is not None:
+            if ratio_plot and ax_ratio is not None and series_ref_hist is not None:
                 if self.reference_to_den:
                     self._plot_ratio(
                         ax_ratio,
                         hist_1d,
-                        ref_hist,
+                        series_ref_hist,
                         legend_name_ratio,
                         is_ref,
                         style,
@@ -826,7 +881,7 @@ class HEPPlotter:
                 else:
                     self._plot_ratio(
                         ax_ratio,
-                        ref_hist,
+                        series_ref_hist,
                         hist_1d,
                         legend_name_ratio,
                         is_ref,
@@ -836,7 +891,12 @@ class HEPPlotter:
                     )
 
             # pull (skip the series with {"plot_pull": False} in the style dict)
-            if pull_plot and ax_pull is not None and style.get("plot_pull", True):
+            if (
+                pull_plot
+                and ax_pull is not None
+                and series_ref_hist is not None
+                and style.get("plot_pull", True)
+            ):
                 if self.reference_to_den:
                     self._plot_pull(
                         ax_pull, hist_cmp, ref_cmp, legend_name_ratio, is_ref, style
