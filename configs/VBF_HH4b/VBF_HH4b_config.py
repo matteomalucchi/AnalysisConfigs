@@ -1,3 +1,4 @@
+import dataclasses
 import os
 
 import cloudpickle
@@ -15,11 +16,13 @@ import utils_configs.quantile_transformer as quantile_transformer
 from configs.HH4b_common.config_files.configurator_tools import (
     DEFAULT_JET_COLUMNS_DICT,
     SPANET_VBF_TRAINING_DEFAULT_COLUMNS_BTWP,
+    SPANET_VBF_TRAINING_JET_TOTAL_COLUMNS,
     SPANET_TRAINING_DEFAULT_COLUMNS_BTWP,
     create_DNN_columns_list,
     define_categories,
     define_single_category,
     define_preselection,
+    VBF_SELECTED_PAIR_COLUMNS,
     get_columns_list,
     get_variables_dict,
     with_fw_momenta_columns,
@@ -27,13 +30,33 @@ from configs.HH4b_common.config_files.configurator_tools import (
 from configs.HH4b_common.custom_weights import (
     bkg_morphing_dnn_weight,
 )
+from configs.HH4b_common.vbf_jet_collections import (
+    applies_pairing,
+    get_vbf_jet_collection,
+)
 from configs.VBF_HH4b.workflow import VBFHH4bProcessor
 
+
+##########################################################################
+
+# regions
 BASELINE = False
-SPANET_TRAINING = False
 VBF_REGIONS = False
 SIGNAL_REGION = False
-TRAIN_BKG_MORPHING = True
+
+# modes
+SPANET_TRAINING = False
+DATA_SCULPTING = True
+TRAIN_BKG_MORPHING = False
+APPLY_BKG_MORPHING = False
+
+
+# year = ["2022_postEE", "2022_preEE", "2023_preBPix", "2023_postBPix", "2024", "2025"]
+year = ["2024"]
+# year = ["2025"]
+# year = ["2022_postEE"]
+
+##########################################################################
 
 
 localdir = os.path.dirname(os.path.abspath(__file__))
@@ -41,10 +64,6 @@ localdir = os.path.dirname(os.path.abspath(__file__))
 # Loading default parameters
 default_parameters = defaults.get_default_parameters()
 defaults.register_configuration_dir("config_dir", localdir)
-
-# year = ["2022_postEE", "2022_preEE", "2023_preBPix", "2023_postBPix", "2024"]
-year = ["2024"]
-# year = ["2022_postEE"]
 
 # adding object preselection
 parameters = defaults.merge_parameters_from_files(
@@ -138,15 +157,54 @@ sample_data_jme_list = ["DATA_JetMET_HH4bResolved"]
 
 sample_data_parkinghh_list = ["DATA_ParkingHH"]
 
-sample_list = (
-    []
-    # + sample_spanet_ggF_list
-    # + sample_official_ggF_list
-    # + sample_VBF_list
-    # + sample_ZZ_ZH_list
-    # + sample_data_jme_list
-    + sample_data_parkinghh_list
-)
+# Years in which each group of samples exists in the skimmed dataset JSONs
+# (JetMET and ParkingHH cover complementary eras of 2023_preBPix: Cv1-2 / Cv3-4)
+ALL_RUN3_YEARS = [
+    "2022_preEE",
+    "2022_postEE",
+    "2023_preBPix",
+    "2023_postBPix",
+    "2024",
+    "2025",
+]
+sample_groups_years = {
+    "spanet_ggF": (sample_spanet_ggF_list, ["2022_postEE"]),
+    "official_ggF": (sample_official_ggF_list, ALL_RUN3_YEARS),
+    "VBF": (sample_VBF_list, ALL_RUN3_YEARS),
+    "ZZ_ZH": (
+        sample_ZZ_ZH_list,
+        ["2022_postEE", "2023_preBPix", "2023_postBPix", "2024", "2025"],
+    ),
+    "data_jme": (sample_data_jme_list, ["2022_preEE", "2022_postEE", "2023_preBPix"]),
+    "data_parkinghh": (
+        sample_data_parkinghh_list,
+        ["2023_preBPix", "2023_postBPix", "2024"],
+    ),
+}
+
+# Groups of samples to process depending on the running mode
+# (same priority as the categories: APPLY_BKG_MORPHING > TRAIN_BKG_MORPHING
+# > SPANET_TRAINING > default)
+if APPLY_BKG_MORPHING:
+    sample_groups = ["data_jme", "data_parkinghh"]
+elif TRAIN_BKG_MORPHING:
+    sample_groups = ["data_jme", "data_parkinghh"]
+elif SPANET_TRAINING:
+    sample_groups = ["spanet_ggF", "official_ggF", "VBF", "ZZ_ZH"]
+elif DATA_SCULPTING:
+    sample_groups = ["data_jme", "data_parkinghh"]
+else:
+    sample_groups = ["official_ggF", "VBF", "ZZ_ZH", "data_jme", "data_parkinghh"]
+
+# Keep only the groups available in at least one of the requested years
+sample_list = [
+    sample
+    for group in sample_groups
+    if any(y in sample_groups_years[group][1] for y in year)
+    for sample in sample_groups_years[group][0]
+]
+if not sample_list:
+    raise ValueError(f"No samples available for years {year} and groups {sample_groups}")
 
 
 # Define the categories to save
@@ -159,39 +217,56 @@ categories_dict = define_categories(
     vbf_analysis=config_options_dict["vbf_analysis"],
     vbf_discriminator=config_options_dict["vbf_discriminator"],
     ggf_vbf_threshold=config_options_dict["ggf_vbf_threshold"],
+    approach=config_options_dict["approach"],
 )
 categories_dict.pop("4b_region", None)
 
 if BASELINE:
     categories_dict = {"baseline": [passthrough]}
 
-if SPANET_TRAINING:
+if SPANET_TRAINING or DATA_SCULPTING:
     categories_dict = {}
     categories_dict = define_single_category("4b_region")
     if SIGNAL_REGION:
         categories_dict |= define_single_category("4b_signal_region")
     if VBF_REGIONS:
-        categories_dict |= define_single_category(
-            "vbf_best_candidates_6_jets_nokincut_4b_region"
+        # VBF jets of the SPANet inputs (or the selected pair with a pairing)
+        vbf_jet_coll = get_vbf_jet_collection(
+            config_options_dict["spanet"], config_options_dict["run2"]
         )
         categories_dict |= define_single_category(
-            "vbf_best_candidates_6_jets_4b_region"
+            "vbf_best_candidates_6_jets_nokincut_4b_region",
+            vbf_jet_coll=vbf_jet_coll,
         )
+        # categories_dict |= define_single_category(
+        #     "vbf_best_candidates_6_jets_4b_region", vbf_jet_coll=vbf_jet_coll
+        # )
         if SIGNAL_REGION:
             categories_dict |= define_single_category(
-                "vbf_best_candidates_6_jets_nokincut_4b_signal_region"
+                "vbf_best_candidates_6_jets_nokincut_4b_signal_region",
+                vbf_jet_coll=vbf_jet_coll,
             )
             categories_dict |= define_single_category(
-                "vbf_best_candidates_6_jets_4b_signal_region"
+                "vbf_best_candidates_6_jets_4b_signal_region",
+                vbf_jet_coll=vbf_jet_coll,
             )
+
 if TRAIN_BKG_MORPHING:
     categories_dict = define_single_category("4b_control_region")
     categories_dict |= define_single_category("2b_control_region_preW")
+    categories_dict |= define_single_category("4b_signal_region")
+    categories_dict |= define_single_category("2b_signal_region_preW")
+
+if APPLY_BKG_MORPHING:
+    categories_dict = {}
+    categories_dict |= define_single_category("2b_control_region_postW")
+    categories_dict |= define_single_category("4b_signal_region")
+    categories_dict |= define_single_category("2b_signal_region_postW")
 
 column_list = []
 
 # Add SPANet training inputs
-if not config_options_dict["spanet"]:
+if not config_options_dict["spanet"] and not config_options_dict["run2"]:
     if not config_options_dict["vbf_analysis"]:
         column_list += get_columns_list(
             SPANET_TRAINING_DEFAULT_COLUMNS_BTWP, not config_options_dict["save_chunk"]
@@ -199,7 +274,7 @@ if not config_options_dict["spanet"]:
     else:
         column_list += get_columns_list(
             with_fw_momenta_columns(
-                SPANET_VBF_TRAINING_DEFAULT_COLUMNS_BTWP,
+                SPANET_VBF_TRAINING_DEFAULT_COLUMNS_BTWP, # SPANET_VBF_TRAINING_JET_TOTAL_COLUMNS
                 config_options_dict["max_order_FW"],
                 config_options_dict["FW_momenta_norms"],
             ),
@@ -211,7 +286,7 @@ elif (
 ):
     column_list += get_columns_list(
         with_fw_momenta_columns(
-            SPANET_VBF_TRAINING_DEFAULT_COLUMNS_BTWP,
+            SPANET_VBF_TRAINING_DEFAULT_COLUMNS_BTWP, # SPANET_VBF_TRAINING_JET_TOTAL_COLUMNS
             config_options_dict["max_order_FW"],
             config_options_dict["FW_momenta_norms"],
         ),
@@ -264,20 +339,6 @@ else:
         )
     else:
         total_input_columns |= DEFAULT_JET_COLUMNS_DICT
-    if config_options_dict["vbf_analysis"]:
-        # VBF jets assigned by the pairing, used by the VBF categories
-        total_input_columns |= {
-            f"JetGoodVBFEnergyOrdered_{x}": ["JetGoodVBFEnergyOrdered", x]
-            for x in ["pt", "eta", "phi", "mass", "index"]
-        } | {
-            x: ["events", x]
-            for x in [
-                "mjjJetGoodVBFEnergyOrdered",
-                "detaJetGoodVBFEnergyOrdered",
-                "centralityHiggsLeadingJetGoodVBFEnergyOrdered",
-                "centralityHiggsSubLeadingJetGoodVBFEnergyOrdered",
-            ]
-        }
     if BASELINE:
         total_input_columns |= DEFAULT_JET_COLUMNS_DICT
 
@@ -290,6 +351,37 @@ else:
     if config_options_dict["vbf_discriminator"]:
         column_list += get_columns_list({"events": ["VBF_ggF_score"]})
 
+# Save the VBF pair assigned after the pairing (SPANet or Run 2), ordered by pt,
+# with its mjj, deta and centrality: the one used by the VBF categories. When
+# creating the SPANet training inputs the VBF jets are instead the first two of
+# `JetGoodVBFMergedProvVBFPadded`, saved with the training columns above
+if config_options_dict["vbf_analysis"] and applies_pairing(
+    config_options_dict["spanet"], config_options_dict["run2"]
+):
+    column_list += get_columns_list(
+        VBF_SELECTED_PAIR_COLUMNS, not config_options_dict["save_chunk"]
+    )
+
+# Columns that only exist for MC (pt-flattening weights and pt-flattened
+# collections), removed for data samples to avoid crashing
+MC_ONLY_COLUMN_PATTERNS = ["PtFlatten", "random_pt_weights"]
+
+
+def remove_mc_only_columns(columns):
+    filtered_columns = []
+    for col in columns:
+        if any(pattern in col.collection for pattern in MC_ONLY_COLUMN_PATTERNS):
+            continue
+        kept = [
+            c
+            for c in col.columns
+            if not any(pattern in c for pattern in MC_ONLY_COLUMN_PATTERNS)
+        ]
+        if kept:
+            filtered_columns.append(dataclasses.replace(col, columns=kept))
+    return filtered_columns
+
+
 bysample_bycategory_column_dict = {}
 for sample in sample_list:
     bysample_bycategory_column_dict[sample] = {
@@ -298,7 +390,7 @@ for sample in sample_list:
     }
     for category in categories_dict.keys():
         bysample_bycategory_column_dict[sample]["bycategory"][category] = (
-            column_list
+            (remove_mc_only_columns(column_list) if "DATA" in sample else column_list)
             + (
                 get_columns_list({"events": ["bkg_morphing_spread_dnn_weights"]})
                 if "DATA" in sample
@@ -307,6 +399,7 @@ for sample in sample_list:
                 else []
             )
         )
+
 
 # Define the weights to apply
 bysample_bycategory_weight_dict = {}

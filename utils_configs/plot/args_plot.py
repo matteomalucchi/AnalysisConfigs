@@ -109,6 +109,12 @@ parser.add_argument(
     default=False,
 )
 parser.add_argument(
+    "--vbf",
+    action="store_true",
+    help="If true, VBF analysis regions are plotted (vbf_/ggf_ 4b vs 2b postW in CR and SR)",
+    default=False,
+)
+parser.add_argument(
     "--mixed",
     action="store_true",
     help="mixed datasets",
@@ -124,9 +130,19 @@ parser.add_argument(
 parser.add_argument(
     "-mw",
     "--mask-large-weights",
-    action="store_true",
-    help="Removes events with large weights from the plots (w>100)",
-    default=True,
+    type=float,
+    help="If set, remove from the plots the events with weight above this value "
+    "(the weight distribution is still plotted entirely, with a line at the threshold, "
+    "but the quoted mean/std exclude the weights above it). "
+    "Default: None (no masking)",
+    default=None,
+)
+parser.add_argument(
+    "-wc",
+    "--weight-column",
+    type=str,
+    help="Name of the column used as weight when filling the histograms (default: weight)",
+    default="weight",
 )
 
 args = parser.parse_args()

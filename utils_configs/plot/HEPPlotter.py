@@ -14,7 +14,7 @@ class HEPPlotter:
     A helper class for standardized plotting in HEP analyses using `mplhep`.
 
     Supports:
-    - 1D histograms with optional ratio plots
+    - 1D histograms with optional ratio and pull plots
     - 2D histograms
     - Graph plotting (values with error bars)
 
@@ -39,7 +39,7 @@ class HEPPlotter:
     -------
     - set_plot_config(figsize=None, lumitext="(13.6 TeV)", cmstext="Preliminary", data_formats=["png", "pdf", "svg"], lumitext_font_size=None, cmstext_font_size=None, cmstext_loc=0)
     - set_output(output_base)
-    - set_labels(xlabel, ylabel="Events", cbar_label="Events", ratio_label="Ratio")
+    - set_labels(xlabel, ylabel="Events", cbar_label="Events", ratio_label="Ratio", pull_label="Pull")
     - set_data(series_dict, plot_type="1d")
     - set_extra_kwargs(**kwargs)
     - set_options(**kwargs)
@@ -81,6 +81,7 @@ class HEPPlotter:
         self.ylabel = "Events"
         self.cbar_label = "Events"
         self.ratio_label = "Ratio"
+        self.pull_label = "Pull"
         ## special for categorical plots
         self.xticklabels = None
         self.label_pos = None
@@ -106,6 +107,12 @@ class HEPPlotter:
             "legend_loc": "best",
             "legend_ratio": False,
             "legend_ratio_loc": "best",
+            "legend_pull": False,
+            "legend_pull_loc": "best",
+            ## pull plot (1D only, requires a reference histogram)
+            "pull": False,
+            ## systematic uncertainties (style key "syst_unc")
+            "sum_syst_in_quadrature": False,
             ## y lim
             "set_ylim": True,
             "set_ylim_ratio": 0,  # If a number is set, this will be used.
@@ -115,6 +122,7 @@ class HEPPlotter:
             "ylim_bottom_value": None,
             "ylim_ratio_top_value": None,
             "ylim_ratio_bottom_value": None,
+            "set_ylim_pull": 0,  # If a number is set, the pull y-range is [-value, value].
             ## x lim
             "set_xlim": False,
             "xlim_right_factor": 1,
@@ -130,6 +138,16 @@ class HEPPlotter:
             "enable_watermark": True,
             "mpl_magic": False,
             "normalize_1d_histo": False,
+            ## categorical plots: value printed on each bar = value * scale, formatted with fmt
+            ## (set categorical_bar_labels=False to hide the values).
+            ## fmt can be a format spec (e.g. ".1f") or a callable value -> str;
+            ## color can be a color or a callable value -> color (e.g. to highlight a threshold)
+            "categorical_bar_labels": True,
+            "categorical_label_scale": 100,
+            "categorical_label_fmt": ".1f",
+            "categorical_label_fontsize": 12,
+            "categorical_label_color": "black",
+            "categorical_label_rotation": 0,
         }
 
         # expose as attributes too (so they're accessible normally)
@@ -140,6 +158,9 @@ class HEPPlotter:
         self._plot_chi_square = False
         self._chi_square_add_prediction_uncertainty = None
         self._chi_square_style = {}
+        # filled by run() when add_chi_square() is used:
+        # {series_name: {"chi2", "ndof", "chi2_ndof", "pvalue"}}
+        self.chi_square_results = {}
 
         self._ratio_hists = {}
         self._ratio_graphs = {}
@@ -189,6 +210,7 @@ class HEPPlotter:
         ylabel="Events",
         cbar_label="Events",
         ratio_label="Ratio",
+        pull_label="Pull",
         xticklabels=None,
         label_pos=None,
         rotate_xticks=False,
@@ -201,6 +223,7 @@ class HEPPlotter:
         self.ylabel = ylabel
         self.cbar_label = cbar_label
         self.ratio_label = ratio_label
+        self.pull_label = pull_label
 
         self.xticklabels = xticklabels
         self.label_pos = label_pos
@@ -221,6 +244,10 @@ class HEPPlotter:
                 Alternatively, a series can include {"ratio_reference": <name of another series>}
                 inside its style dict to plot its ratio w.r.t. that series only (several
                 independent ratios can be drawn in the same ratio panel this way).
+                The pull plot is drawn below the ratio plot if set_options(pull=True) is used.
+                Use {"plot_pull": False} inside the style dict to exclude a histogram from the pull plot (default True).
+                Optional systematic uncertainties can be passed with {"syst_unc": array} inside the style dict
+                (absolute, one value per bin): symmetric (array) or asymmetric ([down, up]).
         - For 2D histograms:
             series_dict : dict
                 {name:{"data": hist.Hist, "style": dict}}
@@ -428,8 +455,9 @@ class HEPPlotter:
         for x, y, kwargs in self._curves:
             ax.plot(x, y, **kwargs)
 
-    def _apply_chi_square(self, ax, hist_1d, ref_hist, index, style):
-        """Compute and add chi-square text to the plot."""
+    def _apply_chi_square(self, ax, hist_1d, ref_hist, index, style, name=None):
+        """Compute and add chi-square text to the plot.
+        The values are stored in self.chi_square_results[name]."""
 
         num = (hist_1d.values() - ref_hist.values()) ** 2
         den = ref_hist.variances() + (
@@ -450,6 +478,13 @@ class HEPPlotter:
         chi2_norm = chi2_value / (ndof if ndof > 0 else 1)
 
         pvalue = chi2.sf(chi2_value, ndof)
+
+        self.chi_square_results[name if name is not None else index] = {
+            "chi2": float(chi2_value),
+            "ndof": int(ndof),
+            "chi2_ndof": float(chi2_norm),
+            "pvalue": float(pvalue),
+        }
 
         self.chi_square_text = (
             r"$\chi^2$/ndof= {:.3f},".format(chi2_norm) + f"  p-value= {pvalue:.3f}"
@@ -624,6 +659,33 @@ class HEPPlotter:
 
         return hist
 
+    def _parse_syst_unc(self, syst_unc):
+        """
+        Return the (down, up) absolute systematic uncertainties per bin.
+        syst_unc can be symmetric (one value per bin) or asymmetric ([down, up]).
+        """
+        syst_unc = np.abs(np.asarray(syst_unc, dtype=float))
+        if syst_unc.ndim == 2:
+            if syst_unc.shape[0] != 2:
+                raise ValueError(
+                    f"Asymmetric syst_unc must have shape (2, n_bins) as [down, up], got {syst_unc.shape}"
+                )
+            return syst_unc[0], syst_unc[1]
+        return syst_unc, syst_unc
+
+    def _add_syst_to_variances(self, hist, syst_unc, other_hist):
+        """
+        Return a copy of a 1D histogram whose variances include the
+        systematic uncertainties summed in quadrature (var = stat^2 + syst^2).
+        For asymmetric uncertainties, the side pointing towards other_hist is used
+        (down if hist > other_hist, up otherwise).
+        """
+        syst_down, syst_up = self._parse_syst_unc(syst_unc)
+        syst = np.where(hist.values() > other_hist.values(), syst_down, syst_up)
+        hist = hist.copy()
+        hist.view().variance = hist.variances() + syst**2
+        return hist
+
     # ----------------------------
     # IMPLEMENTATIONS
     # ----------------------------
@@ -646,9 +708,11 @@ class HEPPlotter:
                     f"ratio_reference '{ref}' of series '{name}' not found in series_dict."
                 )
         referenced_names = set(per_series_refs.values())
+        # pull needs a reference histogram (global or per-series)
+        pull_plot = self.pull and (ratio_plot or bool(per_series_refs))
         ratio_plot = ratio_plot or bool(per_series_refs) or self._ratio_hists
 
-        fig, ax, ax_ratio = self._create_figure(ratio_plot)
+        fig, ax, ax_ratio, ax_pull = self._create_figure(ratio_plot, pull_plot)
 
         ref_hist = self.series_dict[ref_name]["data"] if ref_name else None
         if self.normalize_1d_histo and ref_hist is not None:
@@ -672,8 +736,9 @@ class HEPPlotter:
             if self.normalize_1d_histo:
                 hist_1d = self._normalize(hist_1d)
 
-            style = props.get("style", {})
-            hist_1d, style = self._stack_plot_order(hist_1d.copy(), style.copy())
+            style = props.get("style", {}).copy()
+            syst_unc = style.pop("syst_unc", None)
+            hist_1d, style = self._stack_plot_order(hist_1d.copy(), style)
 
             is_ref = style.get("is_reference", False)
 
@@ -731,12 +796,63 @@ class HEPPlotter:
             # given, the series itself if it is referenced by other series
             # (drawn as the uncertainty band around 1), else the global one
             if name in per_series_refs:
-                series_ref_hist = _get_reference_hist(per_series_refs[name])
+                series_ref_name = per_series_refs[name]
+                series_ref_hist = _get_reference_hist(series_ref_name)
             elif name in referenced_names:
+                series_ref_name = name
                 series_ref_hist = hist_1d
                 is_ref = True
             else:
+                series_ref_name = ref_name
                 series_ref_hist = ref_hist
+            series_ref_syst_unc = (
+                self.series_dict[series_ref_name].get("style", {}).get("syst_unc", None)
+                if series_ref_name
+                else None
+            )
+
+            # systematic uncertainties (symmetric or [down, up]): plotted as a band,
+            # separately from stat or summed in quadrature with stat
+            rel_syst_unc = None
+            band_label = None
+            if syst_unc is not None:
+                syst_down, syst_up = self._parse_syst_unc(syst_unc)
+                if self.sum_syst_in_quadrature:
+                    stat_unc = np.sqrt(hist_1d.variances())
+                    band_unc = [np.hypot(stat_unc, syst_down), np.hypot(stat_unc, syst_up)]
+                    band_label = r"stat. $\oplus$ syst. unc."
+                else:
+                    band_unc = [syst_down, syst_up]
+                    band_label = "syst. unc."
+                with np.errstate(divide="ignore", invalid="ignore"):
+                    rel_syst_unc = [unc / hist_1d.values() for unc in band_unc]
+                # if the series is the denominator of the ratio, an up variation lowers the ratio
+                if not self.reference_to_den and not is_ref:
+                    rel_syst_unc = rel_syst_unc[::-1]
+                self._plot_syst_band(
+                    ax,
+                    hist_1d.values(),
+                    hist_1d.axes[0].edges,
+                    band_unc,
+                    f"{legend_name} {band_label}" if legend_name else None,
+                    style,
+                )
+
+            # histograms used for chi2 and pull: include syst if summed in quadrature
+            hist_cmp, ref_cmp = hist_1d, series_ref_hist
+            if (
+                self.sum_syst_in_quadrature
+                and series_ref_hist is not None
+                and not is_ref
+            ):
+                if syst_unc is not None:
+                    hist_cmp = self._add_syst_to_variances(
+                        hist_1d, syst_unc, series_ref_hist
+                    )
+                if series_ref_syst_unc is not None:
+                    ref_cmp = self._add_syst_to_variances(
+                        series_ref_hist, series_ref_syst_unc, hist_1d
+                    )
 
             if (
                 self._plot_chi_square
@@ -744,7 +860,7 @@ class HEPPlotter:
                 and not is_ref
                 and series_ref_hist is not None
             ):
-                self._apply_chi_square(ax, hist_1d, series_ref_hist, index, style)
+                self._apply_chi_square(ax, hist_cmp, ref_cmp, index, style, name=name)
 
             if self._plot_mean_std:
                 self._apply_mean_std(ax, hist_1d, name, style, index)
@@ -759,6 +875,8 @@ class HEPPlotter:
                         legend_name_ratio,
                         is_ref,
                         style,
+                        rel_syst_unc=rel_syst_unc,
+                        syst_label=band_label,
                     )
                 else:
                     self._plot_ratio(
@@ -768,6 +886,24 @@ class HEPPlotter:
                         legend_name_ratio,
                         is_ref,
                         style,
+                        rel_syst_unc=rel_syst_unc,
+                        syst_label=band_label,
+                    )
+
+            # pull (skip the series with {"plot_pull": False} in the style dict)
+            if (
+                pull_plot
+                and ax_pull is not None
+                and series_ref_hist is not None
+                and style.get("plot_pull", True)
+            ):
+                if self.reference_to_den:
+                    self._plot_pull(
+                        ax_pull, hist_cmp, ref_cmp, legend_name_ratio, is_ref, style
+                    )
+                else:
+                    self._plot_pull(
+                        ax_pull, ref_cmp, hist_cmp, legend_name_ratio, is_ref, style
                     )
 
         # plot precomputed ratio hists
@@ -791,11 +927,11 @@ class HEPPlotter:
                     ratio_hist=ratio_hist,
                 )
 
-        self._finalize(fig, ax, ax_ratio)
+        self._finalize(fig, ax, ax_ratio, ax_pull)
 
     def _plot_2d(self):
         """Plot 2D histograms."""
-        fig, ax, _ = self._create_figure()
+        fig, ax, _, _ = self._create_figure()
         for name, props in self.series_dict.items():
             if not isinstance(props["data"], Hist) or props["data"].ndim != 2:
                 raise ValueError(
@@ -861,7 +997,7 @@ class HEPPlotter:
 
         ratio_plot = ratio_plot or self._ratio_graphs
         # Create figure with or without ratio subplot
-        fig, ax, ax_ratio = self._create_figure(ratio_plot=ratio_plot)
+        fig, ax, ax_ratio, _ = self._create_figure(ratio_plot=ratio_plot)
 
         # Plot all graphs
         for index, (name, props) in enumerate(self.series_dict.items()):
@@ -1106,7 +1242,7 @@ class HEPPlotter:
                 # check that the lists of histograms have the same dimension
                 lenght_hists = len(hist_1d)
                 for key in style:
-                    if isinstance(style[key], list):
+                    if isinstance(style[key], list) and key != "syst_unc":
                         if len(style[key]) != lenght_hists:
                             raise ValueError(
                                 f"Length mismatch in style lists for {name}: expected {lenght_hists}, got {len(style[key])} for key {key}"
@@ -1114,9 +1250,19 @@ class HEPPlotter:
 
         return ratio_plot, ref_name
 
-    def _create_figure(self, ratio_plot=False):
-        """Create figure and axes, with optional ratio subplot."""
-        if ratio_plot:
+    def _create_figure(self, ratio_plot=False, pull_plot=False):
+        """Create figure and axes, with optional ratio and pull subplots."""
+        if pull_plot:
+            fig, (ax, ax_ratio, ax_pull) = plt.subplots(
+                3,
+                1,
+                figsize=self.figsize,
+                sharex=True,
+                gridspec_kw={"height_ratios": [2.5, 1, 1]},
+                constrained_layout=True,
+            )
+            return fig, ax, ax_ratio, ax_pull
+        elif ratio_plot:
             fig, (ax, ax_ratio) = plt.subplots(
                 2,
                 1,
@@ -1125,10 +1271,10 @@ class HEPPlotter:
                 gridspec_kw={"height_ratios": [2.5, 1]},
                 constrained_layout=True,
             )
-            return fig, ax, ax_ratio
+            return fig, ax, ax_ratio, None
         else:
             fig, ax = plt.subplots(figsize=self.figsize)
-            return fig, ax, None
+            return fig, ax, None, None
 
     def _check_bin_consistency(self, hist_1d, bin_edges_plotting):
         """Check that the provided bin edges for plotting are consistent with the histogram."""
@@ -1197,7 +1343,16 @@ class HEPPlotter:
         ax.set_xlabel("")
 
     def _plot_ratio(
-        self, ax_ratio, hist_num, hist_den, name, is_reference, style, ratio_hist=None
+        self,
+        ax_ratio,
+        hist_num,
+        hist_den,
+        name,
+        is_reference,
+        style,
+        ratio_hist=None,
+        rel_syst_unc=None,
+        syst_label="syst. unc.",
     ):
         """Plot the ratio of hist_1d to ref_hist on the ratio axes."""
 
@@ -1249,6 +1404,62 @@ class HEPPlotter:
                 edges=style.get("edges_ratio", True),
                 linewidth=style.get("linewidth", 2),
             )
+
+        # systematic uncertainty band (relative [down, up] uncertainty propagated to the ratio)
+        if rel_syst_unc is not None and bins is not None:
+            self._plot_syst_band(
+                ax_ratio,
+                ratio,
+                bins,
+                [np.abs(ratio) * rel_unc for rel_unc in rel_syst_unc],
+                f"{name} {syst_label}" if name else None,
+                style,
+            )
+
+    def _plot_pull(self, ax_pull, hist_num, hist_den, name, is_reference, style):
+        """Plot the pull (hist_num - hist_den) / sqrt(var_num + var_den) on the pull axes."""
+        color = style.get("color", style.get("edgecolor", style.get("facecolor")))
+
+        if is_reference:
+            ax_pull.axhline(y=0, linestyle="--", color=color, zorder=0)
+            return
+
+        pull, pull_err, _ = hep.get_comparison(
+            hist_num,
+            hist_den,
+            comparison="pull",
+            h1_w2method="sqrt",
+        )
+
+        histtype_pull = style.get("histtype_pull", "fill")
+        kwargs = {}
+        self._color_handler(histtype_pull, style, kwargs)
+        hep.histplot(
+            pull,
+            bins=hist_num.axes[0].edges,
+            yerr=pull_err if histtype_pull == "errorbar" else None,
+            histtype=histtype_pull,
+            label=name,
+            ax=ax_pull,
+            **kwargs,
+        )
+
+    def _plot_syst_band(self, ax, values, bins, unc, name, style):
+        """Plot a systematic uncertainty band around the given values (unc can be symmetric or [down, up])."""
+        color = style.get("color", style.get("edgecolor", style.get("facecolor")))
+        hep.histplot(
+            values,
+            bins=bins,
+            yerr=unc,
+            histtype="band",
+            label=name,
+            ax=ax,
+            facecolor=style.get("syst_facecolor", "none"),
+            edgecolor=style.get("syst_color", color),
+            hatch=style.get("syst_hatch", "///"),
+            linewidth=0,
+            zorder=0,
+        )
 
     def _plot_graph_ratio(
         self,
@@ -1396,16 +1607,23 @@ class HEPPlotter:
             ax.legend(loc=pos, fontsize=self.legend_font_size)
 
     def _autolabel_categorical(self, ax, bars):
+        if not self.categorical_bar_labels:
+            return
+        fmt = self.categorical_label_fmt
+        color = self.categorical_label_color
         for bar in bars:
             height = bar.get_height()
+            value = height * self.categorical_label_scale
             ax.annotate(
-                f"{height * 100:.1f}",
+                fmt(value) if callable(fmt) else format(value, fmt),
                 xy=(bar.get_x() + bar.get_width() / 2, height),
                 xytext=(0, 3),
                 textcoords="offset points",
                 ha="center",
                 va="bottom",
-                fontsize=12,
+                fontsize=self.categorical_label_fontsize,
+                color=color(value) if callable(color) else color,
+                rotation=self.categorical_label_rotation,
             )
 
     def _draw_categorical_bars(self, ax, x, values, width, style):
@@ -1418,7 +1636,7 @@ class HEPPlotter:
         self._autolabel_categorical(ax, bars)
         return bars
 
-    def _finalize(self, fig, ax, ax_ratio=None):
+    def _finalize(self, fig, ax, ax_ratio=None, ax_pull=None):
         """Final adjustments and saving the figure."""
 
         # ----------------------------
@@ -1473,12 +1691,31 @@ class HEPPlotter:
 
             if self.legend_ratio:
                 self._set_legend(ax_ratio, self.legend_ratio_loc)
+
+            # if the pull plot is present, the x label goes below the pull plot
+            if ax_pull:
+                ax_ratio.set_xlabel("")
+                ax_pull.set_xlabel(self.xlabel, fontsize=self.xlabel_fontsize)
+                ax_pull.set_ylabel(self.pull_label, fontsize=self.ylabel_fontsize)
+
+                if self.grid:
+                    ax_pull.grid()
+
+                if self.set_ylim_pull:
+                    ax_pull.set_ylim(-self.set_ylim_pull, self.set_ylim_pull)
+
+                if self.legend_pull:
+                    self._set_legend(ax_pull, self.legend_pull_loc)
         else:
             # categorical plots may intentionally leave xlabel empty
             if self.xlabel:
                 ax.set_xlabel(self.xlabel, fontsize=self.xlabel_fontsize)
 
         ax.set_ylabel(self.ylabel, fontsize=self.ylabel_fontsize)
+
+        # align the y labels of the main, ratio and pull plots
+        if ax_ratio:
+            fig.align_ylabels([a for a in (ax, ax_ratio, ax_pull) if a is not None])
 
         # print xticklabels
         if self.xticklabels is not None and self.label_pos is not None:

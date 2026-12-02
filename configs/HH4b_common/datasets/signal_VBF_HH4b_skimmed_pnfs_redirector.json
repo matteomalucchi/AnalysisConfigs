@@ -130,6 +130,27 @@
             "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1p74_C2V_1p37_C3_14p4_2024/VBFHHto4B_CV_1p74_C2V_1p37_C3_14p4_2024_3.root"
         ]
     },
+    "VBFHHto4B_CV_1p74_C2V_1p37_C3_14p4_2025": {
+        "metadata": {
+            "das_names": "['/VBFHHto4B_Par-CV-1p74-C2V-1p37-C3-14p4_TuneCP5_13p6TeV_madgraph-pythia8/RunIII2024Summer24NanoAODv15-150X_mcRun3_2024_realistic_v2-v2/NANOAODSIM']",
+            "sample": "VBFHHto4B_CV_1p74_C2V_1p37_C3_14p4",
+            "year": "2025",
+            "isMC": "True",
+            "xsec": "0.132782",
+            "nevents": "249485",
+            "size": "760294999",
+            "skim_efficiency": "0.37800757575757576",
+            "skim_rescale_genweights": "2.6454496",
+            "sum_genweights": 660000.0,
+            "sum_signOf_genweights": 660000.0,
+            "isSkim": "True"
+        },
+        "files": [
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1p74_C2V_1p37_C3_14p4_2024/VBFHHto4B_CV_1p74_C2V_1p37_C3_14p4_2024_1.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1p74_C2V_1p37_C3_14p4_2024/VBFHHto4B_CV_1p74_C2V_1p37_C3_14p4_2024_2.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1p74_C2V_1p37_C3_14p4_2024/VBFHHto4B_CV_1p74_C2V_1p37_C3_14p4_2024_3.root"
+        ]
+    },
     "VBFHHto4B_CV_m0p012_C2V_0p030_C3_10p2_2022_preEE": {
         "metadata": {
             "das_names": "['/VBFHHto4B_CV-m0p012_C2V-0p030_C3-10p2_TuneCP5_13p6TeV_madgraph-pythia8/Run3Summer22NanoAODv12-130X_mcRun3_2022_realistic_v5-v2/NANOAODSIM']",
@@ -253,6 +274,28 @@
             "das_names": "['/VBFHHto4B_Par-CV-m0p012-C2V-0p030-C3-10p2_TuneCP5_13p6TeV_madgraph-pythia8/RunIII2024Summer24NanoAODv15-150X_mcRun3_2024_realistic_v2-v2/NANOAODSIM']",
             "sample": "VBFHHto4B_CV_m0p012_C2V_0p030_C3_10p2",
             "year": "2024",
+            "isMC": "True",
+            "xsec": "4.2e-06",
+            "nevents": "301306",
+            "size": "1112297093",
+            "skim_efficiency": "0.45652424242424244",
+            "skim_rescale_genweights": "2.1904643",
+            "sum_genweights": 660000.0,
+            "sum_signOf_genweights": 660000.0,
+            "isSkim": "True"
+        },
+        "files": [
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_m0p012_C2V_0p030_C3_10p2_2024/VBFHHto4B_CV_m0p012_C2V_0p030_C3_10p2_2024_1.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_m0p012_C2V_0p030_C3_10p2_2024/VBFHHto4B_CV_m0p012_C2V_0p030_C3_10p2_2024_2.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_m0p012_C2V_0p030_C3_10p2_2024/VBFHHto4B_CV_m0p012_C2V_0p030_C3_10p2_2024_3.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_m0p012_C2V_0p030_C3_10p2_2024/VBFHHto4B_CV_m0p012_C2V_0p030_C3_10p2_2024_4.root"
+        ]
+    },
+    "VBFHHto4B_CV_m0p012_C2V_0p030_C3_10p2_2025": {
+        "metadata": {
+            "das_names": "['/VBFHHto4B_Par-CV-m0p012-C2V-0p030-C3-10p2_TuneCP5_13p6TeV_madgraph-pythia8/RunIII2024Summer24NanoAODv15-150X_mcRun3_2024_realistic_v2-v2/NANOAODSIM']",
+            "sample": "VBFHHto4B_CV_m0p012_C2V_0p030_C3_10p2",
+            "year": "2025",
             "isMC": "True",
             "xsec": "4.2e-06",
             "nevents": "301306",
@@ -407,6 +450,28 @@
             "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_m0p758_C2V_1p44_C3_m19p3_2024/VBFHHto4B_CV_m0p758_C2V_1p44_C3_m19p3_2024_4.root"
         ]
     },
+    "VBFHHto4B_CV_m0p758_C2V_1p44_C3_m19p3_2025": {
+        "metadata": {
+            "das_names": "['/VBFHHto4B_Par-CV-m0p758-C2V-1p44-C3-m19p3_TuneCP5_13p6TeV_madgraph-pythia8/RunIII2024Summer24NanoAODv15-150X_mcRun3_2024_realistic_v2-v2/NANOAODSIM']",
+            "sample": "VBFHHto4B_CV_m0p758_C2V_1p44_C3_m19p3",
+            "year": "2025",
+            "isMC": "True",
+            "xsec": "0.1192",
+            "nevents": "284844",
+            "size": "901593874",
+            "skim_efficiency": "0.4315818181818182",
+            "skim_rescale_genweights": "2.3170578",
+            "sum_genweights": 660000.0,
+            "sum_signOf_genweights": 660000.0,
+            "isSkim": "True"
+        },
+        "files": [
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_m0p758_C2V_1p44_C3_m19p3_2024/VBFHHto4B_CV_m0p758_C2V_1p44_C3_m19p3_2024_1.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_m0p758_C2V_1p44_C3_m19p3_2024/VBFHHto4B_CV_m0p758_C2V_1p44_C3_m19p3_2024_2.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_m0p758_C2V_1p44_C3_m19p3_2024/VBFHHto4B_CV_m0p758_C2V_1p44_C3_m19p3_2024_3.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_m0p758_C2V_1p44_C3_m19p3_2024/VBFHHto4B_CV_m0p758_C2V_1p44_C3_m19p3_2024_4.root"
+        ]
+    },
     "VBFHHto4B_CV_m0p962_C2V_0p959_C3_m1p43_2022_preEE": {
         "metadata": {
             "das_names": "['/VBFHHto4B_CV-m0p962_C2V-0p959_C3-m1p43_TuneCP5_13p6TeV_madgraph-pythia8/Run3Summer22NanoAODv12-130X_mcRun3_2022_realistic_v5-v2/NANOAODSIM']",
@@ -517,6 +582,27 @@
             "das_names": "['/VBFHHto4B_Par-CV-m0p962-C2V-0p959-C3-m1p43_TuneCP5_13p6TeV_madgraph-pythia8/RunIII2024Summer24NanoAODv15-150X_mcRun3_2024_realistic_v2-v2/NANOAODSIM']",
             "sample": "VBFHHto4B_CV_m0p962_C2V_0p959_C3_m1p43",
             "year": "2024",
+            "isMC": "True",
+            "xsec": "0.000374",
+            "nevents": "219892",
+            "size": "663176862",
+            "skim_efficiency": "0.33316969696969695",
+            "skim_rescale_genweights": "3.0014734",
+            "sum_genweights": 660000.0,
+            "sum_signOf_genweights": 660000.0,
+            "isSkim": "True"
+        },
+        "files": [
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_m0p962_C2V_0p959_C3_m1p43_2024/VBFHHto4B_CV_m0p962_C2V_0p959_C3_m1p43_2024_1.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_m0p962_C2V_0p959_C3_m1p43_2024/VBFHHto4B_CV_m0p962_C2V_0p959_C3_m1p43_2024_2.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_m0p962_C2V_0p959_C3_m1p43_2024/VBFHHto4B_CV_m0p962_C2V_0p959_C3_m1p43_2024_3.root"
+        ]
+    },
+    "VBFHHto4B_CV_m0p962_C2V_0p959_C3_m1p43_2025": {
+        "metadata": {
+            "das_names": "['/VBFHHto4B_Par-CV-m0p962-C2V-0p959-C3-m1p43_TuneCP5_13p6TeV_madgraph-pythia8/RunIII2024Summer24NanoAODv15-150X_mcRun3_2024_realistic_v2-v2/NANOAODSIM']",
+            "sample": "VBFHHto4B_CV_m0p962_C2V_0p959_C3_m1p43",
+            "year": "2025",
             "isMC": "True",
             "xsec": "0.000374",
             "nevents": "219892",
@@ -675,6 +761,28 @@
             "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_m1p21_C2V_1p94_C3_m0p94_2024/VBFHHto4B_CV_m1p21_C2V_1p94_C3_m0p94_2024_4.root"
         ]
     },
+    "VBFHHto4B_CV_m1p21_C2V_1p94_C3_m0p94_2025": {
+        "metadata": {
+            "das_names": "['/VBFHHto4B_Par-CV-m1p21-C2V-1p94-C3-m0p94_TuneCP5_13p6TeV_madgraph-pythia8/RunIII2024Summer24NanoAODv15-150X_mcRun3_2024_realistic_v2-v2/NANOAODSIM']",
+            "sample": "VBFHHto4B_CV_m1p21_C2V_1p94_C3_m0p94",
+            "year": "2025",
+            "isMC": "True",
+            "xsec": "0.00126",
+            "nevents": "308213",
+            "size": "1116521525",
+            "skim_efficiency": "0.4669893939393939",
+            "skim_rescale_genweights": "2.1413763",
+            "sum_genweights": 660000.0,
+            "sum_signOf_genweights": 660000.0,
+            "isSkim": "True"
+        },
+        "files": [
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_m1p21_C2V_1p94_C3_m0p94_2024/VBFHHto4B_CV_m1p21_C2V_1p94_C3_m0p94_2024_1.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_m1p21_C2V_1p94_C3_m0p94_2024/VBFHHto4B_CV_m1p21_C2V_1p94_C3_m0p94_2024_2.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_m1p21_C2V_1p94_C3_m0p94_2024/VBFHHto4B_CV_m1p21_C2V_1p94_C3_m0p94_2024_3.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_m1p21_C2V_1p94_C3_m0p94_2024/VBFHHto4B_CV_m1p21_C2V_1p94_C3_m0p94_2024_4.root"
+        ]
+    },
     "VBFHHto4B_CV_m1p60_C2V_2p72_C3_m1p36_2022_preEE": {
         "metadata": {
             "das_names": "['/VBFHHto4B_CV-m1p60_C2V-2p72_C3-m1p36_TuneCP5_13p6TeV_madgraph-pythia8/Run3Summer22NanoAODv12-130X_mcRun3_2022_realistic_v5-v2/NANOAODSIM']",
@@ -779,6 +887,26 @@
             "das_names": "['/VBFHHto4B_Par-CV-m1p60-C2V-2p72-C3-m1p36_TuneCP5_13p6TeV_madgraph-pythia8/RunIII2024Summer24NanoAODv15-150X_mcRun3_2024_realistic_v2-v2/NANOAODSIM']",
             "sample": "VBFHHto4B_CV_m1p60_C2V_2p72_C3_m1p36",
             "year": "2024",
+            "isMC": "True",
+            "xsec": "0.003882",
+            "nevents": "184841",
+            "size": "531672696",
+            "skim_efficiency": "0.2800621212121212",
+            "skim_rescale_genweights": "3.5706363",
+            "sum_genweights": 660000.0,
+            "sum_signOf_genweights": 660000.0,
+            "isSkim": "True"
+        },
+        "files": [
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_m1p60_C2V_2p72_C3_m1p36_2024/VBFHHto4B_CV_m1p60_C2V_2p72_C3_m1p36_2024_1.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_m1p60_C2V_2p72_C3_m1p36_2024/VBFHHto4B_CV_m1p60_C2V_2p72_C3_m1p36_2024_2.root"
+        ]
+    },
+    "VBFHHto4B_CV_m1p60_C2V_2p72_C3_m1p36_2025": {
+        "metadata": {
+            "das_names": "['/VBFHHto4B_Par-CV-m1p60-C2V-2p72-C3-m1p36_TuneCP5_13p6TeV_madgraph-pythia8/RunIII2024Summer24NanoAODv15-150X_mcRun3_2024_realistic_v2-v2/NANOAODSIM']",
+            "sample": "VBFHHto4B_CV_m1p60_C2V_2p72_C3_m1p36",
+            "year": "2025",
             "isMC": "True",
             "xsec": "0.003882",
             "nevents": "184841",
@@ -929,6 +1057,27 @@
             "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_m1p83_C2V_3p57_C3_m3p39_2024/VBFHHto4B_CV_m1p83_C2V_3p57_C3_m3p39_2024_3.root"
         ]
     },
+    "VBFHHto4B_CV_m1p83_C2V_3p57_C3_m3p39_2025": {
+        "metadata": {
+            "das_names": "['/VBFHHto4B_Par-CV-m1p83-C2V-3p57-C3-m3p39_TuneCP5_13p6TeV_madgraph-pythia8/RunIII2024Summer24NanoAODv15-150X_mcRun3_2024_realistic_v2-v2/NANOAODSIM']",
+            "sample": "VBFHHto4B_CV_m1p83_C2V_3p57_C3_m3p39",
+            "year": "2025",
+            "isMC": "True",
+            "xsec": "0.00559",
+            "nevents": "270186",
+            "size": "861366883",
+            "skim_efficiency": "0.4093727272727273",
+            "skim_rescale_genweights": "2.4427617",
+            "sum_genweights": 660000.0,
+            "sum_signOf_genweights": 660000.0,
+            "isSkim": "True"
+        },
+        "files": [
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_m1p83_C2V_3p57_C3_m3p39_2024/VBFHHto4B_CV_m1p83_C2V_3p57_C3_m3p39_2024_1.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_m1p83_C2V_3p57_C3_m3p39_2024/VBFHHto4B_CV_m1p83_C2V_3p57_C3_m3p39_2024_2.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_m1p83_C2V_3p57_C3_m3p39_2024/VBFHHto4B_CV_m1p83_C2V_3p57_C3_m3p39_2024_3.root"
+        ]
+    },
     "VBFHHto4B_CV_m2p12_C2V_3p87_C3_m5p96_2022_preEE": {
         "metadata": {
             "comment": "HUGE WARNING: the dataset key and the 'sample' field use the unified name VBFHHto4B_CV_pm2p12_C2V_3p87_C3_m5p96 ('pm' = plus/minus) on purpose. The official production names this SAME physics point CV-m2p12 (MINUS) in 2022/2023 and CV-2p12 (PLUS) in 2024. 'das_names' and the file paths below keep the original per-year names and must NOT be renamed.",
@@ -1049,6 +1198,28 @@
             "das_names": "['/VBFHHto4B_Par-CV-2p12-C2V-3p87-C3-m5p96_TuneCP5_13p6TeV_madgraph-pythia8/RunIII2024Summer24NanoAODv15-150X_mcRun3_2024_realistic_v2-v2/NANOAODSIM']",
             "sample": "VBFHHto4B_CV_pm2p12_C2V_3p87_C3_m5p96",
             "year": "2024",
+            "isMC": "True",
+            "xsec": "0.00064",
+            "nevents": "252416",
+            "size": "764968123",
+            "skim_efficiency": "0.38244848484848487",
+            "skim_rescale_genweights": "2.6147313",
+            "sum_genweights": 660000.0,
+            "sum_signOf_genweights": 660000.0,
+            "isSkim": "True"
+        },
+        "files": [
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_2p12_C2V_3p87_C3_m5p96_2024/VBFHHto4B_CV_2p12_C2V_3p87_C3_m5p96_2024_1.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_2p12_C2V_3p87_C3_m5p96_2024/VBFHHto4B_CV_2p12_C2V_3p87_C3_m5p96_2024_2.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_2p12_C2V_3p87_C3_m5p96_2024/VBFHHto4B_CV_2p12_C2V_3p87_C3_m5p96_2024_3.root"
+        ]
+    },
+    "VBFHHto4B_CV_2p12_C2V_3p87_C3_m5p96_2025": {
+        "metadata": {
+            "comment": "HUGE WARNING: the dataset key and the 'sample' field use the unified name VBFHHto4B_CV_pm2p12_C2V_3p87_C3_m5p96 ('pm' = plus/minus) on purpose. The official production names this SAME physics point CV-m2p12 (MINUS) in 2022/2023 and CV-2p12 (PLUS) in 2024. 'das_names' and the file paths below keep the original per-year names and must NOT be renamed.",
+            "das_names": "['/VBFHHto4B_Par-CV-2p12-C2V-3p87-C3-m5p96_TuneCP5_13p6TeV_madgraph-pythia8/RunIII2024Summer24NanoAODv15-150X_mcRun3_2024_realistic_v2-v2/NANOAODSIM']",
+            "sample": "VBFHHto4B_CV_pm2p12_C2V_3p87_C3_m5p96",
+            "year": "2025",
             "isMC": "True",
             "xsec": "0.00064",
             "nevents": "252416",
@@ -1260,6 +1431,62 @@
             "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_0_C3_1_2024/VBFHHto4B_CV_1_C2V_0_C3_1_2024_38.root"
         ]
     },
+    "VBFHHto4B_CV_1_C2V_0_C3_1_2025": {
+        "metadata": {
+            "das_names": "['/VBFHHto4B_Par-CV-1-C2V-0-C3-1_TuneCP5_13p6TeV_madgraph-pythia8/RunIII2024Summer24NanoAODv15-150X_mcRun3_2024_realistic_v2-v2/NANOAODSIM']",
+            "sample": "VBFHHto4B_CV_1_C2V_0_C3_1",
+            "year": "2025",
+            "isMC": "True",
+            "xsec": "0.009846",
+            "nevents": "3486948",
+            "size": "12266964704",
+            "skim_efficiency": "0.5230422523042252",
+            "skim_rescale_genweights": "1.9118915",
+            "sum_genweights": 6666666.0,
+            "sum_signOf_genweights": 6666666.0,
+            "isSkim": "True"
+        },
+        "files": [
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_0_C3_1_2024/VBFHHto4B_CV_1_C2V_0_C3_1_2024_1.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_0_C3_1_2024/VBFHHto4B_CV_1_C2V_0_C3_1_2024_2.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_0_C3_1_2024/VBFHHto4B_CV_1_C2V_0_C3_1_2024_3.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_0_C3_1_2024/VBFHHto4B_CV_1_C2V_0_C3_1_2024_4.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_0_C3_1_2024/VBFHHto4B_CV_1_C2V_0_C3_1_2024_5.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_0_C3_1_2024/VBFHHto4B_CV_1_C2V_0_C3_1_2024_6.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_0_C3_1_2024/VBFHHto4B_CV_1_C2V_0_C3_1_2024_7.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_0_C3_1_2024/VBFHHto4B_CV_1_C2V_0_C3_1_2024_8.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_0_C3_1_2024/VBFHHto4B_CV_1_C2V_0_C3_1_2024_9.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_0_C3_1_2024/VBFHHto4B_CV_1_C2V_0_C3_1_2024_10.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_0_C3_1_2024/VBFHHto4B_CV_1_C2V_0_C3_1_2024_11.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_0_C3_1_2024/VBFHHto4B_CV_1_C2V_0_C3_1_2024_12.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_0_C3_1_2024/VBFHHto4B_CV_1_C2V_0_C3_1_2024_13.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_0_C3_1_2024/VBFHHto4B_CV_1_C2V_0_C3_1_2024_14.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_0_C3_1_2024/VBFHHto4B_CV_1_C2V_0_C3_1_2024_15.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_0_C3_1_2024/VBFHHto4B_CV_1_C2V_0_C3_1_2024_16.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_0_C3_1_2024/VBFHHto4B_CV_1_C2V_0_C3_1_2024_17.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_0_C3_1_2024/VBFHHto4B_CV_1_C2V_0_C3_1_2024_18.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_0_C3_1_2024/VBFHHto4B_CV_1_C2V_0_C3_1_2024_19.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_0_C3_1_2024/VBFHHto4B_CV_1_C2V_0_C3_1_2024_20.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_0_C3_1_2024/VBFHHto4B_CV_1_C2V_0_C3_1_2024_21.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_0_C3_1_2024/VBFHHto4B_CV_1_C2V_0_C3_1_2024_22.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_0_C3_1_2024/VBFHHto4B_CV_1_C2V_0_C3_1_2024_23.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_0_C3_1_2024/VBFHHto4B_CV_1_C2V_0_C3_1_2024_24.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_0_C3_1_2024/VBFHHto4B_CV_1_C2V_0_C3_1_2024_25.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_0_C3_1_2024/VBFHHto4B_CV_1_C2V_0_C3_1_2024_26.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_0_C3_1_2024/VBFHHto4B_CV_1_C2V_0_C3_1_2024_27.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_0_C3_1_2024/VBFHHto4B_CV_1_C2V_0_C3_1_2024_28.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_0_C3_1_2024/VBFHHto4B_CV_1_C2V_0_C3_1_2024_29.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_0_C3_1_2024/VBFHHto4B_CV_1_C2V_0_C3_1_2024_30.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_0_C3_1_2024/VBFHHto4B_CV_1_C2V_0_C3_1_2024_31.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_0_C3_1_2024/VBFHHto4B_CV_1_C2V_0_C3_1_2024_32.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_0_C3_1_2024/VBFHHto4B_CV_1_C2V_0_C3_1_2024_33.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_0_C3_1_2024/VBFHHto4B_CV_1_C2V_0_C3_1_2024_34.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_0_C3_1_2024/VBFHHto4B_CV_1_C2V_0_C3_1_2024_35.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_0_C3_1_2024/VBFHHto4B_CV_1_C2V_0_C3_1_2024_36.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_0_C3_1_2024/VBFHHto4B_CV_1_C2V_0_C3_1_2024_37.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_0_C3_1_2024/VBFHHto4B_CV_1_C2V_0_C3_1_2024_38.root"
+        ]
+    },
     "VBFHHto4B_CV_1_C2V_1_C3_1_2022_preEE": {
         "metadata": {
             "das_names": "['/VBFHHto4B_CV_1_C2V_1_C3_1_TuneCP5_13p6TeV_madgraph-pythia8/Run3Summer22NanoAODv12-130X_mcRun3_2022_realistic_v5-v2/NANOAODSIM']",
@@ -1372,6 +1599,45 @@
             "das_names": "['/VBFHHto4B_Par-CV-1-C2V-1-C3-1_TuneCP5_13p6TeV_madgraph-pythia8/RunIII2024Summer24NanoAODv15-150X_mcRun3_2024_realistic_v2-v2/NANOAODSIM']",
             "sample": "VBFHHto4B_CV_1_C2V_1_C3_1",
             "year": "2024",
+            "isMC": "True",
+            "xsec": "0.00064",
+            "nevents": "1994421",
+            "size": "5686031330",
+            "skim_efficiency": "0.2997476429163046",
+            "skim_rescale_genweights": "3.3361397",
+            "sum_genweights": 6653667.0,
+            "sum_signOf_genweights": 6653667.0,
+            "isSkim": "True"
+        },
+        "files": [
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_1_C3_1_2024/VBFHHto4B_CV_1_C2V_1_C3_1_2024_1.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_1_C3_1_2024/VBFHHto4B_CV_1_C2V_1_C3_1_2024_2.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_1_C3_1_2024/VBFHHto4B_CV_1_C2V_1_C3_1_2024_3.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_1_C3_1_2024/VBFHHto4B_CV_1_C2V_1_C3_1_2024_4.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_1_C3_1_2024/VBFHHto4B_CV_1_C2V_1_C3_1_2024_5.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_1_C3_1_2024/VBFHHto4B_CV_1_C2V_1_C3_1_2024_6.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_1_C3_1_2024/VBFHHto4B_CV_1_C2V_1_C3_1_2024_7.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_1_C3_1_2024/VBFHHto4B_CV_1_C2V_1_C3_1_2024_8.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_1_C3_1_2024/VBFHHto4B_CV_1_C2V_1_C3_1_2024_9.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_1_C3_1_2024/VBFHHto4B_CV_1_C2V_1_C3_1_2024_10.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_1_C3_1_2024/VBFHHto4B_CV_1_C2V_1_C3_1_2024_11.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_1_C3_1_2024/VBFHHto4B_CV_1_C2V_1_C3_1_2024_12.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_1_C3_1_2024/VBFHHto4B_CV_1_C2V_1_C3_1_2024_13.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_1_C3_1_2024/VBFHHto4B_CV_1_C2V_1_C3_1_2024_14.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_1_C3_1_2024/VBFHHto4B_CV_1_C2V_1_C3_1_2024_15.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_1_C3_1_2024/VBFHHto4B_CV_1_C2V_1_C3_1_2024_16.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_1_C3_1_2024/VBFHHto4B_CV_1_C2V_1_C3_1_2024_17.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_1_C3_1_2024/VBFHHto4B_CV_1_C2V_1_C3_1_2024_18.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_1_C3_1_2024/VBFHHto4B_CV_1_C2V_1_C3_1_2024_19.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_1_C3_1_2024/VBFHHto4B_CV_1_C2V_1_C3_1_2024_20.root",
+            "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/skimmed_files/signal_VBF_HH4b_skimmed/signal_VBF_HH4b_hadd_skimmed/VBFHHto4B_CV_1_C2V_1_C3_1_2024/VBFHHto4B_CV_1_C2V_1_C3_1_2024_21.root"
+        ]
+    },
+    "VBFHHto4B_CV_1_C2V_1_C3_1_2025": {
+        "metadata": {
+            "das_names": "['/VBFHHto4B_Par-CV-1-C2V-1-C3-1_TuneCP5_13p6TeV_madgraph-pythia8/RunIII2024Summer24NanoAODv15-150X_mcRun3_2024_realistic_v2-v2/NANOAODSIM']",
+            "sample": "VBFHHto4B_CV_1_C2V_1_C3_1",
+            "year": "2025",
             "isMC": "True",
             "xsec": "0.00064",
             "nevents": "1994421",

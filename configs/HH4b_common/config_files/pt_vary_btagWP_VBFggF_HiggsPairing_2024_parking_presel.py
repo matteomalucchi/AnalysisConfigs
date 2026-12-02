@@ -20,7 +20,7 @@ config_options_dict |= {
     "qt_postEE": None,
     "random_pt": True,
     "rand_type": 0.3,
-    "save_chunk":"root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/out_hh4b/VBF/11_04_01_out_ggf_vbf_zz_zh_spanet_input_AllKlambda_HiggsPairing_2024_parking_presel/parquet_files/",
+    "save_chunk":"root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/out_hh4b/VBF/11_05_01_out_ggf_vbf_zz_zh_spanet_input_AllKlambda_HiggsPairing_2024_parking_presel/parquet_files/",
     "vbf_analysis": False,
     "era_dependent_presel": True,
     "preselection_pt_field": "pt_default",
