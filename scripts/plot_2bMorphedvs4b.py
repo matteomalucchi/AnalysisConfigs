@@ -50,7 +50,7 @@ TEST_MAX_PARQUET_FILES = 1
 
 input_dir = os.path.dirname(args.input_data[0])
 log_scale = not args.linear
-outputdir = args.output + f"_{args.normalisation}"
+outputdir = args.output
 # outputdir = os.path.join(input_dir, args.output) + f"_{args.normalisation}"
 
 
@@ -583,6 +583,18 @@ def get_median_quantiles(hist_1d_dict, histos_spread, bins, var, k, color_list):
     return hist_1d_ratio_dict
 
 
+def get_cat_plot_name(cat, cats_name, namesuffix=""):
+    # Legend name of a category (e.g. "2b CR preW"), used in the single histogram
+    # plots and in the chi2 p-value summary plot
+    if MERGE_SEP in cat:
+        # merged categories: dict key + the part common to all the sub-categories
+        # (e.g. "CR_MERGED 4b CR"), to distinguish the 4b and 2b ones
+        sub_cats = [c.split("_") for c in cat.split(MERGE_SEP)]
+        common = [t for t in sub_cats[0] if all(t in c for c in sub_cats)]
+        return f"{cats_name} " + plot_regions_names("_".join(common), namesuffix)
+    return plot_regions_names(cat, namesuffix)
+
+
 def get_merged(col_dict, cat):
     # Return the column of a category; for merged categories ("MERGED")
     # the columns of the sub-categories are concatenated only for the
@@ -689,15 +701,7 @@ def plot_single_var_from_columns(
                     namesuffix = r" ($\kappa_\lambda$=" + kl + ")"
                 else:
                     namesuffix = ""
-                cat_plot_name = plot_regions_names(cat, namesuffix)
-                if MERGE_SEP in cat:
-                    # merged categories: dict key + the part common to all the sub-categories
-                    # (e.g. "CR_MERGED 4b CR"), to distinguish the 4b and 2b ones
-                    sub_cats = [c.split("_") for c in cat.split(MERGE_SEP)]
-                    common = [t for t in sub_cats[0] if all(t in c for c in sub_cats)]
-                    cat_plot_name = f"{cats_name} " + plot_regions_names(
-                        "_".join(common), namesuffix
-                    )
+                cat_plot_name = get_cat_plot_name(cat, cats_name, namesuffix)
 
             weights_den = get_merged(weight_dict, cat)
             weights_num = get_merged(weight_dict, cat_list[0])
@@ -930,13 +934,17 @@ def plot_chi2_summary(chi2_cat, cats_name, lumi, era_string):
         },
     }
     variables, values = [], {s: [] for s in series}
+    # legend labels: same region names as in the single histogram plots (e.g. "2b CR preW")
+    labels = {}
     for var, res in chi2_cat.items():
-        vals = {
-            s: next(
-                (r["pvalue"] for cat, r in res.items() if props["key"] in cat), None
-            )
+        cats = {
+            s: next((cat for cat in res if props["key"] in cat), None)
             for s, props in series.items()
         }
+        vals = {s: res[cat]["pvalue"] if cat else None for s, cat in cats.items()}
+        for s, cat in cats.items():
+            if cat and s not in labels:
+                labels[s] = get_cat_plot_name(cat, cats_name)
         if any(v is None or not np.isfinite(v) for v in vals.values()):
             print(f"WARNING: chi2 of preW/postW missing for {var} in {cats_name}")
             continue
@@ -949,7 +957,7 @@ def plot_chi2_summary(chi2_cat, cats_name, lumi, era_string):
     series_dict = {
         s: {
             "data": {"categories": variables, "values": values[s]},
-            "style": {**props["style"], "label": s},
+            "style": {**props["style"], "label": labels.get(s, s)},
         }
         for s, props in series.items()
     }
