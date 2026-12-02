@@ -49,14 +49,16 @@ with the output directory. The replaced values are saved as `<key>_old_<N>`
 (N = 1, 2, ... at each update, so `<key>_old_1` is the original directory written
 by PocketCoffea; the legacy `<key>_unmerged` is moved to `<key>_old_1`).
 
-With --remove-original (merge only), the original parquet files are removed
-once all the merges are done and checked: for each
-<dataset>/<category>/<variation>, the number of events in the merged file
-must be the same as in the original files (counted while merging, so that
-the files are read only once; from the parquet metadata for the directories
-merged by a previous run) and the original files must not have changed. If
-any check fails, the errors are printed, nothing is removed and the script
-fails. The directories left empty are removed too.
+With --remove-original (parquet columns, with or without models), the
+original (input) parquet files are removed once all the output files are
+produced and checked: for each <dataset>/<category>/<variation>, the number
+of events in the output files (merged file, or the copies with the scores
+without --merge) must be the same as in the original files (merge only:
+counted while merging, so that the files are read only once; otherwise from
+the parquet metadata) and the original files must not have changed. If any
+check fails, the errors are printed, nothing is removed and the script fails.
+The directories left empty are removed too. With models, the directories not
+written to the output (no model and copy_unprocessed false) are kept.
 
 The default temporary directory (output on /pnfs) is /scratch/<user>
 (/scratch is local on the T3 nodes), or $TMPDIR (or /tmp) if there is no
@@ -149,7 +151,7 @@ DEFAULTS = {
     "overwrite": False,
     "stall_timeout": 3600,  # seconds without progress before exiting (0 = never)
     "read_timeout": 300,  # seconds before reading a /pnfs input with xrdcp (0 = never)
-    "remove_original": False,  # merge only: remove the original files after the checks
+    "remove_original": False,  # remove the original parquet files after the checks
     # yaml only
     "redirector": None,
     "merge_threads": 32,
@@ -286,8 +288,6 @@ def parse_config(args):
     if not cfg["models"] and not cfg["merge"]:
         raise ValueError("Nothing to do: no models in the config and merging disabled")
     if cfg["remove_original"]:
-        if cfg["models"]:
-            raise ValueError("--remove-original is only possible when merging only (no models)")
         if cfg["max_parquet_files"]:
             raise ValueError(
                 "--remove-original is not possible with max_parquet_files (not all the "
@@ -1179,10 +1179,10 @@ def count_rows(files, n_threads):
 def run_merge(cfg, parquet_dir, out):
     """
     Merge only: one merged.parquet per leaf directory. With remove_original,
-    return {leaf: {"files", "n_events", "merged"}}: the original files, their
+    return {leaf: {"files", "n_events", "outputs"}}: the original files, their
     number of events (counted while merging, or from their metadata if the
     merged file was produced by a previous run) and the merged file, checked
-    by check_merged before removing the original files.
+    by check_outputs before removing the original files.
     """
     merged = {}
     for leaf in leaf_dirs(parquet_dir, cfg["variations"]):
@@ -1200,18 +1200,25 @@ def run_merge(cfg, parquet_dir, out):
             n_events = count_rows(files, cfg["merge_threads"]) if cfg["remove_original"] else None
             progress(f"{leaf}: events counted")
         if cfg["remove_original"]:
-            merged[leaf] = {"files": files, "n_events": n_events, "merged": out.final_path(rel)}
+            merged[leaf] = {
+                "files": files,
+                "n_events": n_events,
+                "outputs": [out.final_path(rel)],
+            }
         if todo != "skip":
             out.publish(rel)
     return merged
 
 
-def check_merged(parquet_dir, merged):
+def check_outputs(parquet_dir, merged, n_threads):
     """
-    --remove-original: check, for each leaf directory, that the merged file
-    exists and has the same number of events as the original files, and that
-    the original files did not change in the meantime. All the failures are
-    logged and an error is raised if any check fails.
+    --remove-original: check, for each leaf directory, that its output files
+    (merged file, or the copies with the ONNX scores without --merge) exist
+    and have in total the same number of events as the original files, and
+    that the original files did not change in the meantime. The events of the
+    original files not counted while merging (n_events None) are taken from
+    their metadata. All the failures are logged and an error is raised if
+    any check fails.
     """
     errors = []
     for leaf, info in merged.items():
@@ -1219,27 +1226,33 @@ def check_merged(parquet_dir, merged):
             current = parquet_files(os.path.join(parquet_dir, leaf))
             if current != info["files"]:
                 errors.append(
-                    f"{leaf}: the original files changed during the merge "
-                    f"({len(info['files'])} files merged, {len(current)} files now)"
+                    f"{leaf}: the original files changed during the processing "
+                    f"({len(info['files'])} files processed, {len(current)} files now)"
                 )
                 continue
-            if not os.path.isfile(info["merged"]):
-                errors.append(f"{leaf}: merged file {info['merged']} not found")
+            missing = [f for f in info["outputs"] if not os.path.isfile(f)]
+            if missing:
+                errors.append(
+                    f"{leaf}: {len(missing)} output files not found, e.g. {missing[0]}"
+                )
                 continue
-            n_merged = num_rows(info["merged"])
+            n_out = count_rows(info["outputs"], n_threads)
+            n_events = info["n_events"]
+            if n_events is None:
+                n_events = count_rows(info["files"], n_threads)
         except Exception as err:
             errors.append(f"{leaf}: check failed with {err!r}")
             continue
         progress(f"{leaf}: checked")
-        if n_merged != info["n_events"]:
+        if n_out != n_events:
             errors.append(
-                f"{leaf}: {n_merged} events in {info['merged']}, {info['n_events']} "
-                f"in the {len(info['files'])} original files"
+                f"{leaf}: {n_out} events in the {len(info['outputs'])} output files, "
+                f"{n_events} in the {len(info['files'])} original files"
             )
         else:
             logger.info(
-                f"Check OK {leaf}: {n_merged} events in the {len(info['files'])} original "
-                "files and in the merged file"
+                f"Check OK {leaf}: {n_out} events in the {len(info['files'])} original "
+                f"files and in the {len(info['outputs'])} output files"
             )
     if errors:
         for e in errors:
@@ -1248,12 +1261,12 @@ def check_merged(parquet_dir, merged):
             f"--remove-original: {len(errors)}/{len(merged)} directories failed the check, "
             "NO original file was removed:\n" + "\n".join(f"  {e}" for e in errors)
         )
-    logger.info(f"All the {len(merged)} merged directories passed the check")
+    logger.info(f"All the {len(merged)} processed directories passed the check")
 
 
 def remove_original_files(parquet_dir, merged, redirector, n_threads):
     """
-    --remove-original: remove the original parquet files of the merged leaf
+    --remove-original: remove the original parquet files of the processed leaf
     directories (through xrootd if redirector is given, i.e. /pnfs read-only
     through the mount) and then the directories of parquet_dir left empty.
     """
@@ -1370,9 +1383,15 @@ def _process_parquet_file(task):
 
 
 def run_parquet_models(cfg, parquet_dir, out, pool):
-    """Apply the models to the parquet columns (and merge them with --merge)."""
+    """
+    Apply the models to the parquet columns (and merge them with --merge).
+    With remove_original, return {leaf: {"files", "n_events", "outputs"}}
+    for the leaf directories written to the output (n_events None: counted
+    from the metadata by check_outputs), as run_merge.
+    """
     merge = cfg["merge"]
     subdir = cfg["parquet_subdir"] or ""
+    processed = {}  # remove_original: leaf -> original and output files
     tasks = []  # (unit dir, output file relative path, task)
     files_left = {}  # merge: unit dir -> number of files not processed yet
     merge_only_units = []  # merge: (input files, merged file) of the units without models
@@ -1390,6 +1409,14 @@ def run_parquet_models(cfg, parquet_dir, out, pool):
             logger.info(f"{leaf}: {len(files)} files, models {[m['name'] for m in unit_models]}")
         else:
             logger.info(f"{leaf}: {len(files)} files, no model to apply, copied")
+        if cfg["remove_original"]:
+            if merge:
+                outputs = [out.final_path(os.path.join(unit_dir, MERGED_NAME))]
+            else:
+                outputs = [
+                    out.final_path(os.path.join(unit_dir, os.path.basename(f))) for f in files
+                ]
+            processed[leaf] = {"files": files, "n_events": None, "outputs": outputs}
 
         if merge:
             rel = os.path.join(unit_dir, MERGED_NAME)
@@ -1541,6 +1568,7 @@ def run_parquet_models(cfg, parquet_dir, out, pool):
             f"{len(failed)} parquet files and {len(merge_failed)} merges failed "
             "(restart to process only what is missing):\n" + "\n".join(lines)
         )
+    return processed
 
 
 def merge_unit(cfg, out, unit_dir):
@@ -1770,11 +1798,12 @@ def parse_args(argv=None):
         "--remove-original",
         action=argparse.BooleanOptionalAction,
         default=None,
-        help="Merge only: once all the merges are done, check for each "
-        "<dataset>/<category>/<variation> that the merged file has the same number of "
-        "events as the original parquet files (counted while merging) and then remove "
-        "the original files (and the directories left empty). If any check fails, "
-        "nothing is removed and the script fails",
+        help="Parquet columns (with or without models): once all the output files are "
+        "produced, check for each <dataset>/<category>/<variation> that the output files "
+        "have the same number of events as the original parquet files and then remove "
+        "the original files (and the directories left empty). With models, only the "
+        "directories written to the output are removed. If any check fails, nothing is "
+        "removed and the script fails",
     )
     parser.add_argument(
         "--stall-timeout",
@@ -1828,6 +1857,11 @@ def main(argv=None):
         if cfg["update_config"]:
             logger.warning("The columns are in the coffea files: --update-config ignored")
             cfg["update_config"] = False
+        if cfg["remove_original"]:
+            raise ValueError(
+                "--remove-original is only possible with the columns in parquet files "
+                "(here they are in the coffea files)"
+            )
     else:
         if config_file:
             # merge only: always from the original chunks (also when the
@@ -1908,8 +1942,13 @@ def main(argv=None):
             check_proxy()
         logger.info(
             f"--remove-original: the original files in {parquet_dir} are removed after "
-            "the check of the merged files"
+            "the check of the output files"
         )
+        if models and not cfg["copy_unprocessed"]:
+            logger.info(
+                "--remove-original: the original files of the directories without models "
+                "are not in the output (copy_unprocessed false) and are kept"
+            )
 
     logger.info(f"Output: {output}")
     if stage != output:
@@ -1947,7 +1986,7 @@ def main(argv=None):
             run_coffea_models(cfg, coffea_files, out, pool)
             copy_run_metadata(run_dir, out, args.config)
         else:
-            run_parquet_models(cfg, parquet_dir, out, pool)
+            merged = run_parquet_models(cfg, parquet_dir, out, pool)
         completed = True
     finally:
         if pool is not None:
@@ -1968,17 +2007,17 @@ def main(argv=None):
         out.close()
 
     if cfg["remove_original"]:
-        # after out.close(): all the merged files are copied to the output.
+        # after out.close(): all the output files are copied to the output.
         # Raises (nothing removed, config.json not updated) if a check fails
-        check_merged(parquet_dir, merged)
+        check_outputs(parquet_dir, merged, cfg["merge_threads"])
     if cfg["update_config"]:
         update_config(config_file, os.path.join(output, cfg["parquet_subdir"] or ""))
     if cfg["remove_original"]:
         remove_original_files(parquet_dir, merged, remove_redirector, cfg["merge_threads"])
         if cfg["update_config"]:
             logger.info(
-                f"The <key>{OLD_SUFFIX}1 entries of {config_file} point to the removed "
-                "original files"
+                f"The <key>{OLD_SUFFIX}<N> entries of {config_file} pointing to "
+                f"{parquet_dir} refer to the removed original files"
             )
     logger.info(f"Done: output in {output}")
 

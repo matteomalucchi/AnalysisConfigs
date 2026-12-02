@@ -57,12 +57,16 @@ update_config: false
 # merge) are reused, so do not change the models between a failed run and its
 # restart (or remove <tmp_dir>/_unmerged_chunks).
 overwrite: false
-# Merge only: after all the merges, check for each <dataset>/<category>/<variation>
-# that the merged file has the same number of events as the original parquet
-# files (counted while merging, from the metadata for the directories merged
-# by a previous run) and that the original files did not change, then remove
-# the original files and the directories left empty. If any check fails,
-# nothing is removed and the script fails. Not with max_parquet_files.
+# Parquet columns, with or without models: once all the output files are
+# produced, check for each <dataset>/<category>/<variation> that the output
+# files (merged file, or the copies with the scores without merge) have the
+# same number of events as the original (input) parquet files (merge only:
+# counted while merging; otherwise from the parquet metadata) and that the
+# original files did not change, then remove the original files and the
+# directories left empty. With models, the directories not written to the
+# output (no model and copy_unprocessed false) are kept. If any check fails,
+# nothing is removed and the script fails. Not with max_parquet_files, nor
+# with the columns in the coffea files.
 remove_original: false
 # Exit with an error if nothing progresses (no file processed, merge step or
 # copy done) for this many seconds, e.g. a read hanging forever on the /pnfs
