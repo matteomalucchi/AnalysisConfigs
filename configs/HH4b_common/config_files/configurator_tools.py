@@ -3,6 +3,7 @@ import copy
 
 from pocket_coffea.lib.columns_manager import ColOut
 from pocket_coffea.parameters.cuts import passthrough
+from pocket_coffea.lib.cut_functions import get_trigger_object_matching
 from utils_configs.quantile_transformer import WeightedQuantileTransformer
 
 import configs.HH4b_common.custom_cuts_common as cuts
@@ -867,6 +868,17 @@ def define_preselection(options):
             cuts.hh4b_JetVetoMap_regressed
             if options.get("jet_veto_map_regressed_pt", False)
             else cuts.hh4b_JetVetoMap
+        )
+
+    # Match all the selected jets to a jet trigger object (TrigObj.id == 1) within
+    # DeltaR < 0.5: the trigger efficiencies (and therefore the scale factors) are
+    # derived in this phase space. See
+    # `pocket_coffea.lib.cut_functions.get_trigger_object_matching`.
+    if options.get("trigger_object_matching", False):
+        preselection.append(
+            get_trigger_object_matching(
+                collection="JetGood", trigger_object_id="Jet", dr_max=0.5
+            )
         )
 
     # Optional gen-level cut selecting X(->bb)X(->bb) decays (X = H or Z).
