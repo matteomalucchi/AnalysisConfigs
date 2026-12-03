@@ -96,6 +96,17 @@ What `approach` changes in the selection, the pairing and the categories is desc
 | `jet_veto_map_regressed_pt` | `False` | Apply the jet veto map on the pt of the `Jet` collection, i.e. the regressed pt where the pt regression is applied (see `approach`), instead of the standard JEC pt `pt_default` (`hh4b_JetVetoMap_regressed` instead of `hh4b_JetVetoMap`). The jet veto map function of PocketCoffea is unchanged: the wrapper `get_custom_JetVetoMap_Mask` only replaces the pt of the jets. |
 | `xx4b_presel` | `False` | Apply a gen-level cut selecting $X(\to b\bar{b})X(\to b\bar{b})$ decays (X = H or Z), adding `cuts.XX4b_presel` to the preselection. Needed for the private ZZ/ZH samples, which are inclusive in the decay channel. Off by default because it changes the yields of every sample whose name contains "HH", "ZH" or "ZZ". |
 
+## Trigger scale factors
+
+See [`trigger_scale_factors.md`](./trigger_scale_factors.md) for how to produce the correctionlib
+file and for the details of the weight and of the matching.
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `trigger_sf` | `False` | Apply the `sf_trigger` weight (`SF_trigger` in `trigger_sf.py`): the product of the data/MC efficiency ratios of the single filters of the trigger path (plus the OR of the L1 seeds). Needs the parameters of `params/trigger_scale_factors.yaml` and the correctionlib file of the era. |
+| `trigger_sf_variations` | `False` | Store the `sf_triggerUp`/`sf_triggerDown` variations. |
+| `trigger_object_matching` | `False` | Require all the selected jets (`JetGood`) to be matched to a jet trigger object (`TrigObj.id == 1`) within $\Delta R < 0.5$, with PocketCoffea's `get_trigger_object_matching`. |
+
 ## Truth matching (MC only)
 
 | Option | Default | Description |

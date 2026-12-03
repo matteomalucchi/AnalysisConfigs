@@ -141,6 +141,22 @@ default_config_options_dict = {
     "jet_veto_map_regressed_pt": False,
 
     # ------------------------------------------------------------------
+    # TRIGGER SCALE FACTORS (see configs/HH4b_common/docs/trigger_scale_factors.md)
+    # ------------------------------------------------------------------
+    # Apply the `sf_trigger` weight (`SF_trigger` in `trigger_sf.py`): the product
+    # of the data/MC efficiency ratios of the single filters of the trigger path
+    # (plus the OR of the L1 seeds). It requires the parameters of
+    # `params/trigger_scale_factors.yaml` and the correctionlib file referenced
+    # there.
+    "trigger_sf": False,
+    # Add the trigger scale factor's up/down variations to the output.
+    "trigger_sf_variations": False,
+    # Require all the selected jets (`JetGood`) to be matched to a jet trigger
+    # object within DeltaR < 0.5, the phase space in which the efficiencies are
+    # derived (PocketCoffea's `get_trigger_object_matching`).
+    "trigger_object_matching": False,
+
+    # ------------------------------------------------------------------
     # TRUTH MATCHING (MC only)
     # ------------------------------------------------------------------
     # Which copy of the b-quarks from H->bb is matched to the jets:
