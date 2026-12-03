@@ -486,8 +486,9 @@ class HEPPlotter:
             "pvalue": float(pvalue),
         }
 
+        # .2g switches to scientific notation for small p-values
         self.chi_square_text = (
-            r"$\chi^2$/ndof= {:.3f},".format(chi2_norm) + f"  p-value= {pvalue:.3f}"
+            r"$\chi^2$/ndof= {:.1f},".format(chi2_norm) + f"  p-value= {pvalue:.2g}"
         )
 
         color_chi2 = self._chi_square_style.get(
