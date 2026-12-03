@@ -33,11 +33,8 @@ object_preselection:
     mass_regr_max: 200
   
   ## Lepton selection (event veto)
-  # Synchronization (12/11): lepton veto of the first approach. The impact
-  # parameter cuts use the |eta|-dependent format (|dz| < dz_lowEta, |dxy| <
-  # dxy_lowEta for |eta| < eta_threshold, dz_highEta / dxy_highEta above it)
-  # with the same value in barrel and endcap, so that |dz| and |dxy| are cut on
-  # (the plain `dz` / `dxy` keys cut on the signed values).
+  # Synchronization (12/11): lepton veto of the first approach, with
+  # |dz| < dz and |dxy| < dxy
   # Electrons: pt > 10 GeV, |eta| < 2.5, cut-based loose ID (with isolation),
   # |dz| < 0.2, |dxy| < 0.1
   Electron:
@@ -46,11 +43,8 @@ object_preselection:
     id:
       type: cutBased
       working_point: 2 # cut-based ID RunIII Winter22 (0:fail, 1:veto, 2:loose, 3:medium, 4:tight)
-    eta_threshold: 1.479
-    dz_lowEta: 0.2
-    dz_highEta: 0.2
-    dxy_lowEta: 0.1
-    dxy_highEta: 0.1
+    dz: 0.2
+    dxy: 0.1
 
   # Muons: pt > 10 GeV, |eta| < 2.4, loose ID, loose PF isolation (pfIsoId >= 2),
   # |dz| < 0.5, |dxy| < 0.2
@@ -61,11 +55,8 @@ object_preselection:
     iso:
       type: pfIsoId # 1=PFIsoVeryLoose, 2=PFIsoLoose, 3=PFIsoMedium, 4=PFIsoTight, ...
       working_point: 2
-    eta_threshold: 1.479
-    dz_lowEta: 0.5
-    dz_highEta: 0.5
-    dxy_lowEta: 0.2
-    dxy_highEta: 0.2
+    dz: 0.5
+    dxy: 0.2
 
   ## VBF jet selection
   # VBF candidates: AK4PFPuppi, Tight ID, pt > 30 GeV, |eta| < 4.7, not passing the
