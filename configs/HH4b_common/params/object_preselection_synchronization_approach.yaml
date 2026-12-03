@@ -80,8 +80,3 @@ object_preselection:
     max_btag_wp: M
     delta_eta: 3.5
     mjj: 400
-  JetVBF_generalSelection:
-    pt: 10
-    ptSemiTight: 25
-    eta: 4.7
-    jetId: 2 # 2 tight, 6 tight with lepton veto
