@@ -42,6 +42,7 @@ from utils_configs.spanet_evaluation_functions import (
     get_best_pairings,
 )
 
+from .approaches import is_second_like, resolve_approach_options
 from .custom_object_preselection_common import lepton_selection
 from .vbf_jet_collections import VBF_SELECTED_PAIR_COLL, applies_pairing
 
@@ -126,7 +127,8 @@ class HH4bCommonProcessor(BaseProcessorABC):
     def __init__(self, cfg) -> None:
         super().__init__(cfg=cfg)
 
-        for key, value in self.workflow_options.items():
+        # options implied by the approach (e.g. "synchronization")
+        for key, value in resolve_approach_options(self.workflow_options).items():
             setattr(self, key, value)
 
         # cached model outputs, so that a model is evaluated only once per chunk
@@ -213,18 +215,22 @@ class HH4bCommonProcessor(BaseProcessorABC):
         With `regression_min_pt_raw` set, the regressed pt of the jets with a raw
         pt (`JetDefault.pt_raw`) not above it is set to -1: merge_regressed_jets
         treats a pt <= 0 as a failed regression and takes the next collection of
-        the chain (the standard jets) for them. `self.events[coll]` itself is
-        left unchanged (e.g. for `pt_regressed`).
+        the chain (the standard jets) for them. In the same way, with
+        `regression_max_abs_eta` set, the jets with |eta| not below it (forward
+        jets) take the standard jets. `self.events[coll]` itself is left
+        unchanged (e.g. for `pt_regressed`).
         """
         jets = self.events[coll]
         min_pt_raw = getattr(self, "regression_min_pt_raw", None)
-        if min_pt_raw is None:
+        max_abs_eta = getattr(self, "regression_max_abs_eta", None)
+        if min_pt_raw is None and max_abs_eta is None:
             return jets
-        return ak.with_field(
-            jets,
-            ak.where(self.events["JetDefault"].pt_raw > min_pt_raw, jets.pt, -1.0),
-            "pt",
-        )
+        valid = ak.ones_like(jets.pt, dtype=bool)
+        if min_pt_raw is not None:
+            valid = valid & (self.events["JetDefault"].pt_raw > min_pt_raw)
+        if max_abs_eta is not None:
+            valid = valid & (abs(self.events["JetDefault"].eta) < max_abs_eta)
+        return ak.with_field(jets, ak.where(valid, jets.pt, -1.0), "pt")
 
     def apply_default_jer_to_regressed_jets(self, jets, variation):
         """Replace the JER smearing of the regressed `jets` with the one of the
@@ -303,22 +309,35 @@ class HH4bCommonProcessor(BaseProcessorABC):
                         self.events["JetDefault"],
                     ],
                 )
-        elif self.approach == "second":
-            # as "first", but high b-tag jets (loose WP) always use the regression
+        elif is_second_like(self.approach):
+            # high b-tag jets (loose WP): +neutrino regression; the others the
+            # standard JEC, or, with `regression_low_btag_no_neutrino`
+            # ("synchronization" approach), the regression without neutrinos.
+            # Jets without a valid regression take the standard JEC.
+            jets_low_btag = [self.events["JetDefault"]]
+            if getattr(self, "regression_low_btag_no_neutrino", False):
+                if "JetPtRegressed" not in self.events.fields:
+                    raise ValueError(
+                        "regression_low_btag_no_neutrino needs the 'JetPtRegressed' "
+                        "collection: make sure the jet calibration of the year "
+                        "regresses the pt into it."
+                    )
+                jets_low_btag = [
+                    self.regressed_jets_for_merging("JetPtRegressed")
+                ] + jets_low_btag
             self.events["Jet"] = merge_regressed_jets(
                 jets_high_btag=[
                     self.regressed_jets_for_merging("JetPtRegressedPlusNeutrino"),
                     self.events["JetDefault"],
                 ],
-                jets_low_btag=[
-                    self.events["JetDefault"],
-                ],
+                jets_low_btag=jets_low_btag,
                 params=self.params,
                 year=self._year,
             )
         else:
             raise ValueError(
-                f"Approach {self.approach} not known. Choose either 'first' or 'second' according to HIG24-010"
+                f"Approach {self.approach} not known. Choose 'first', 'second', "
+                "'synchronization' or 'boosted'."
             )
 
         # save also the different pt definitions for bookkeeping
@@ -934,7 +953,7 @@ class HH4bCommonProcessor(BaseProcessorABC):
         """Jets entering HT: the JetGood jets (|eta| < 2.5), in the second
         approach only the ones with pt > 30 GeV (on `preselection_pt_field`)."""
         jets = self.events.JetGood
-        if self.approach == "second":
+        if is_second_like(self.approach):
             jets = jets[jets[self.preselection_pt_field] > SECOND_APPROACH_HT_MIN_PT]
         return jets
 
@@ -1731,7 +1750,7 @@ class HH4bCommonProcessor(BaseProcessorABC):
         if definition is None:
             definition = (
                 "leading_pt_opposite_eta"
-                if self.approach == "second"
+                if is_second_like(self.approach)
                 else "leading_mjj"
             )
         if definition not in VBF_PAIR_DEFINITIONS:
@@ -2033,7 +2052,7 @@ class HH4bCommonProcessor(BaseProcessorABC):
                     self.events["JetGoodFromHiggsOrdered"],
                 ) = run2_matching_algorithm(
                     self.events["JetGoodHiggs"],
-                    pt_in_hh_frame=self.approach == "second",
+                    pt_in_hh_frame=is_second_like(self.approach),
                 )
 
                 jet_vbf = None
