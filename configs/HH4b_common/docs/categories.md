@@ -166,4 +166,5 @@ Some templates replace the categories of `define_categories` for special product
 | `VBF_HH4b_config.py` | always | `4b_region` is removed |
 | `VBF_HH4b_config.py` | `BASELINE` | `baseline` (no cut) |
 | `VBF_HH4b_config.py` | `SPANET_TRAINING` | `4b_region`; `4b_signal_region` with `SIGNAL_REGION`; with `VBF_REGIONS` also `vbf_best_candidates_6_jets_4b_region` ($m_{jj}$ > 400 GeV, $\Delta\eta$ > 3.5) and `vbf_best_candidates_6_jets_nokincut_4b_region` (no kinematic cut), and their `_signal_region` versions with `SIGNAL_REGION` |
-| `VBF_HH4b_config.py` | `TRAIN_BKG_MORPHING` | `4b_control_region`, `2b_control_region_preW` (background morphing training) |
+| `VBF_HH4b_config.py` | `TRAIN_BKG_MORPHING` | `4b_control_region`, `2b_control_region_preW`, `4b_signal_region`, `2b_signal_region_preW`, on data (background morphing training) |
+| `VBF_HH4b_config.py` | `TRAIN_SB_CLASSIFIER` | Same as `TRAIN_BKG_MORPHING`, on the official ggF, VBF, ZZ and ZH samples instead of data (signal/background classifier training) |

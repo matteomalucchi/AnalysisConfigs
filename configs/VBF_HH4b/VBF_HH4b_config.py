@@ -48,9 +48,12 @@ SIGNAL_REGION = False
 
 # modes
 SPANET_TRAINING = False
-DATA_SCULPTING = True
+DATA_SCULPTING = False
 TRAIN_BKG_MORPHING = False
 APPLY_BKG_MORPHING = False
+# Inputs for the signal/background classifier: same categories and columns as
+# TRAIN_BKG_MORPHING, but for the MC samples (official ggF, VBF, ZZ, ZH), not data
+TRAIN_SB_CLASSIFIER = True
 
 
 # year = ["2022_postEE", "2022_preEE", "2023_preBPix", "2023_postBPix", "2024", "2025"]
@@ -187,11 +190,13 @@ sample_groups_years = {
 
 # Groups of samples to process depending on the running mode
 # (same priority as the categories: APPLY_BKG_MORPHING > TRAIN_BKG_MORPHING
-# > SPANET_TRAINING > default)
+# > TRAIN_SB_CLASSIFIER > SPANET_TRAINING > default)
 if APPLY_BKG_MORPHING:
     sample_groups = ["data_jme", "data_parkinghh"]
 elif TRAIN_BKG_MORPHING:
     sample_groups = ["data_jme", "data_parkinghh"]
+elif TRAIN_SB_CLASSIFIER:
+    sample_groups = ["official_ggF", "VBF", "ZZ_ZH"]
 elif SPANET_TRAINING:
     sample_groups = ["spanet_ggF", "official_ggF", "VBF", "ZZ_ZH"]
 elif DATA_SCULPTING:
@@ -254,7 +259,7 @@ if SPANET_TRAINING or DATA_SCULPTING:
                 vbf_jet_coll=vbf_jet_coll,
             )
 
-if TRAIN_BKG_MORPHING:
+if TRAIN_BKG_MORPHING or TRAIN_SB_CLASSIFIER:
     categories_dict = define_single_category("4b_control_region")
     categories_dict |= define_single_category("2b_control_region_preW")
     categories_dict |= define_single_category("4b_signal_region")
