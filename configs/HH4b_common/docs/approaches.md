@@ -79,5 +79,27 @@ and the b-tag SFs of the second approach. The JER smearing factor of the standar
 regressed jets is the `regressed_jets_default_jer` option (off by default: the regressed
 collections are then smeared with their own JER).
 
+## Synchronization approach
+
+`"approach": "synchronization"` runs the second approach with the selections agreed in the
+synchronization between the first and the second approach (HH(4b) Run 3 WG live document,
+mostly 2024). It is the only flag to set: everything else follows from it
+(`configs/HH4b_common/approaches.py`). It behaves as `"second"` everywhere (event
+preselection, categories, HT, $D_{HH}$ tie-break in the HH frame, VBF pair, no L1 seeds), with
+these differences:
+
+| | Second approach | Synchronization approach |
+| --- | --- | --- |
+| Object preselection | `params/object_preselection_second_approach.yaml` | `params/object_preselection_synchronization_approach.yaml`: same jets, lepton veto of the first approach (agreed on 12/11) |
+| Electrons (veto) | pt > 15 GeV, `mvaIso_WP90`, `pfRelIso03_all` < 0.15, \|dz\| < 0.1 (0.2), \|dxy\| < 0.05 (0.1) in barrel (endcap) | pt > 10 GeV, \|η\| < 2.5, cut-based loose ID (with isolation), \|dz\| < 0.2, \|dxy\| < 0.1 |
+| Muons (veto) | pt > 10 GeV, `looseId`, `pfRelIso04_all` < 0.15, \|dz\| < 0.1 (0.2), \|dxy\| < 0.05 (0.1) in barrel (endcap) | pt > 10 GeV, \|η\| < 2.4, `looseId`, loose PF isolation (`pfIsoId` ≥ 2), \|dz\| < 0.5, \|dxy\| < 0.2 |
+| pT regression | +neutrino regression for the jets passing the loose WP (any η, any raw pt), standard JEC for the others | only for central jets (\|η\| < 2.5, `regression_max_abs_eta`) with raw pt > 15 GeV (`regression_min_pt_raw`): +neutrino regression above the loose WP, regression without neutrinos below it (`regression_low_btag_no_neutrino`); standard JEC for the other jets |
+| JER of the regressed jets | their own | the JER factor of the standard JEC jet (`regressed_jets_default_jer`) |
+| Preselection pt (JetGood, 4 jets, b-jets, HT) | `preselection_pt_field` of the config | regressed pt (`preselection_pt_field: "pt"`) |
+| Jet veto map | `pt_default` (unless `jet_veto_map_regressed_pt`) | regressed pt (`jet_veto_map_regressed_pt`) |
+
+The options of the last four rows are forced by the approach (they override the values of the
+config file).
+
 The synchronization config ([`configs/HH4b_synchronization`](../../HH4b_synchronization/README.md))
 runs the second approach with the $D_{HH}$ pairing and the VBF analysis, without models.

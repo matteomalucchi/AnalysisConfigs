@@ -22,11 +22,11 @@ def lepton_selection(events, lepton_flavour, params):
         passes_dz = abs(leptons.dz) < threshold_dz
     else:
         if "dxy" in cuts.keys():
-            passes_dxy = leptons.dxy < cuts["dxy"]
+            passes_dxy = abs(leptons.dxy) < cuts["dxy"]
         else:
             passes_dxy = ak.ones_like(leptons.dxy, dtype=bool)
         if "dz" in cuts.keys():
-            passes_dz = leptons.dz < cuts["dz"]
+            passes_dz = abs(leptons.dz) < cuts["dz"]
         else:
             passes_dz = ak.ones_like(leptons.dz, dtype=bool)
 

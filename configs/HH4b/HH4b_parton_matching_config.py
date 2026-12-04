@@ -21,6 +21,7 @@ from pocket_coffea.utils.configurator import Configurator
 from workflow import HH4bbQuarkMatchingProcessor
 
 import configs.HH4b_common.custom_cuts_common as cuts
+from configs.HH4b_common.approaches import is_second_like
 from configs.HH4b_common.config_files.configurator_tools import (
     SPANET_TRAINING_DEFAULT_COLUMNS_BTWP,
     DEFAULT_FATJET_COLUMNS,
@@ -172,7 +173,7 @@ if (
     all([model == "" for model in onnx_model_dict.values()])
     and not config_options_dict["boosted"]
     # the second approach with the D_HH pairing keeps its regions
-    and not (config_options_dict["approach"] == "second" and config_options_dict["run2"])
+    and not (is_second_like(config_options_dict["approach"]) and config_options_dict["run2"])
 ):
     print("Didn't find any onnx model and not running boosted analysis. Will choose region for SPANet training")
     categories_dict = define_single_category("4b_region")

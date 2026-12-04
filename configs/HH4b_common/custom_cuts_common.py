@@ -9,6 +9,7 @@ from pocket_coffea.lib.cut_functions import (
 )
 from utils_configs.custom_cut_functions import get_custom_JetVetoMap_Mask
 
+from .approaches import is_second_like
 from .vbf_jet_collections import VBF_BOOSTED_PAIR_COLL
 
 def hh4b_presel(pt_type):
@@ -508,12 +509,12 @@ def skimming_cut_list(configs):
     ]
     if not configs["mixeddata"] and not configs["approach"] == "boosted":
         skimlist.append(get_HLTsel())
-    # no L1 seed requirement in the second approach (HLT only)
+    # no L1 seed requirement in the second (and synchronization) approach (HLT only)
     if (
         not configs["noL1"]
         and not configs["mixeddata"]
         and not configs["boosted"]
-        and configs["approach"] != "second"
+        and not is_second_like(configs["approach"])
     ):
         skimlist.append(get_L1sel())
     return skimlist

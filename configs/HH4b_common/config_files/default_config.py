@@ -67,6 +67,19 @@ default_config_options_dict = {
     #               L1 seeds from the skim, and, without SPANet, takes the D_HH pairing (`run2`)
     #               with the HH-frame pt tie-break and the leading-pt /
     #               opposite-eta VBF pair
+    #   "synchronization" : the "second" approach with the selections agreed in
+    #               the synchronization between the first and the second
+    #               approach (HH(4b) Run 3 WG live document, mostly 2024): the
+    #               lepton veto of the first approach
+    #               (`params/object_preselection_synchronization_approach.yaml`)
+    #               and the options of `SYNCHRONIZATION_APPROACH_OPTIONS` in
+    #               `configs/HH4b_common/approaches.py`, which are forced (they
+    #               override the values given here or in the config file):
+    #               pt regression only for central (|eta| < 2.5) jets with raw
+    #               pt > 15 GeV, +neutrino regression above the loose b-tag WP
+    #               and regression without neutrinos below it, JER factor of the
+    #               standard JEC jets, preselection pt cuts and jet veto map on
+    #               the regressed pt
     #   "boosted" : skip the resolved jet-pt handling and the b-tag WP
     #               definition (used for the boosted analysis)
     "approach": "first",
@@ -279,6 +292,14 @@ default_config_options_dict = {
     # regression, pt <= 0), so `merge_regressed_jets` takes the standard JEC
     # jets for them. None applies the regression to every jet.
     "regression_min_pt_raw": None,
+    # Apply the pT regression only to the jets with |eta| (of `JetDefault`)
+    # below this value, e.g. 2.5; the others take the standard JEC jets, as for
+    # `regression_min_pt_raw`. None applies the regression at any |eta|.
+    "regression_max_abs_eta": None,
+    # Second/synchronization approach: the jets failing the loose b-tag WP take
+    # the pT regression without neutrinos (`JetPtRegressed`, falling back to the
+    # standard JEC jets) instead of the standard JEC jets.
+    "regression_low_btag_no_neutrino": False,
   
     # ------------------------------------------------------------------
     # MODEL INPUTS AND PADDING
