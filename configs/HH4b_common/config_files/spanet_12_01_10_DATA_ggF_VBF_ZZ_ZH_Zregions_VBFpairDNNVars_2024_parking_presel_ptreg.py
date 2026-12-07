@@ -25,7 +25,7 @@ config_options_dict |= {
     "save_chunk":"root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/out_hh4b/VBF/12_01_10_DATA_ggF_VBF_ZZ_ZH_Zregions_VBFpairDNNVars_2024_parking_presel_ptreg/parquet_files/",
     "spanet_input_name": dnn_vars.pairing_spanet_btagWP5,
     # VBF
-    "vbf_discriminator_input_variables": dnn_vars.dnn_VBFvars_input_variables,
+    "vbf_discriminator_input_variables": dnn_vars.ggf_vbf_input_variables_spanet_nobtag_jetmass,
     "max_num_jets_vbf_discriminator": None,
     # threshold on VBF_ggF_score optimized for this vbf_discriminator model
     "ggf_vbf_threshold": 0.63,

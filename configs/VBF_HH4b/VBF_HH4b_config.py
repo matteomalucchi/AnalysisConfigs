@@ -48,7 +48,7 @@ SIGNAL_REGION = False
 # Extend the signal region to the ZZ, ZH and HZ mass windows (the control region is
 # the rest of the mass plane) instead of using the circular HH regions, for the
 # categories of the modes below (e.g. 4b_ZZ_ZH_HZ_signal_region)
-ZZ_ZH_HZ_REGIONS = False
+ZZ_ZH_HZ_REGIONS = True
 
 # modes
 SPANET_TRAINING = False
