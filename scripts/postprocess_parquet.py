@@ -72,6 +72,17 @@ Usage:
     python scripts/postprocess_parquet.py -c scripts/postprocess_parquet_example.yaml \
         [-i <dir>] [-o <dir>] [-j 8] [--merge] [--update-config]
 
+Derived columns (`derived_columns` in the yaml config)
+    New columns computed event by event from other columns (saved in the
+    input or produced by the models of the same run) with one of the
+    functions defined in DERIVED_FUNCTIONS, e.g.
+        derived_columns:
+          events_SvB_ggF_vs_VBF:
+            function: fraction      # a / (a + b)
+            inputs: [events_SvB_score_0, events_SvB_score_1]
+    They can be used also without models (the parquet files are then copied
+    with the new columns).
+
 The command line arguments override the yaml config. All the options are
 documented in scripts/postprocess_parquet_example.yaml.
 """
@@ -82,6 +93,7 @@ import getpass
 import glob
 import importlib
 import importlib.util
+import inspect
 import json
 import logging
 import multiprocessing
@@ -166,7 +178,33 @@ DEFAULTS = {
     "copy_unprocessed": False,
     "process_output_all": False,
     "extra_columns": None,
+    "derived_columns": None,
 }
+
+
+# ---------------------------------------------------------------------------
+# Functions of the derived columns (`function` in `derived_columns`)
+# ---------------------------------------------------------------------------
+
+
+def _fraction(a, b):
+    """a / (a + b), 0 where a + b == 0. E.g. the pairwise discriminant
+    P_i / (P_i + P_j) of two class probabilities of a multi-class model."""
+    a = np.asarray(a, dtype=np.float64)
+    b = np.asarray(b, dtype=np.float64)
+    den = a + b
+    out = np.divide(a, den, out=np.zeros_like(den), where=den != 0)
+    return out.astype(np.float32)
+
+
+# name in the yaml -> function. Each function takes one per-event array per
+# input column (in the order of `inputs`) and returns the new per-event array.
+DERIVED_FUNCTIONS = {
+    "fraction": _fraction,
+}
+
+# selection keys of the models and of the derived columns
+SELECTION_KEYS = ("regions", "datasets", "exclude_datasets", "exclude_regions")
 
 
 # ---------------------------------------------------------------------------
@@ -280,13 +318,17 @@ def parse_config(args):
             cfg[key] = value
     if not cfg["input"]:
         raise ValueError("'input' must be given (-i or in the config)")
-    if not cfg["models"] and args.workers is not None:
+    # new columns to add (models and/or derived columns), otherwise merge only
+    adds_columns = bool(cfg["models"] or cfg["derived_columns"])
+    if not adds_columns and args.workers is not None:
         # merge only: -j is the number of reading threads
         cfg["merge_threads"] = args.workers
     if cfg["merge"] is None:
-        cfg["merge"] = not cfg["models"]
-    if not cfg["models"] and not cfg["merge"]:
-        raise ValueError("Nothing to do: no models in the config and merging disabled")
+        cfg["merge"] = not adds_columns
+    if not adds_columns and not cfg["merge"]:
+        raise ValueError(
+            "Nothing to do: no models nor derived columns in the config and merging disabled"
+        )
     if cfg["remove_original"]:
         if cfg["max_parquet_files"]:
             raise ValueError(
@@ -300,6 +342,9 @@ def parse_config(args):
             "'extra_columns' must be a dictionary {column: {dataset pattern: value}}"
         )
     cfg["models"] = parse_models(cfg["models"] or [], base_dir)
+    cfg["derived_columns"] = parse_derived_columns(
+        cfg["derived_columns"], {m["column_name"] for m in cfg["models"]}
+    )
     return cfg
 
 
@@ -345,16 +390,101 @@ def parse_models(models_cfg, base_dir):
     return models
 
 
+def parse_derived_columns(derived_cfg, model_columns):
+    """
+    Parse `derived_columns`: {new column: {function, inputs, [regions,
+    datasets, exclude_datasets, exclude_regions]}}. Return the list of the
+    derived columns, in the order of the config (a derived column can use the
+    ones defined before it).
+    """
+    if not derived_cfg:
+        return []
+    if not isinstance(derived_cfg, dict):
+        raise ValueError(
+            "'derived_columns' must be a dictionary {column: {function: ..., inputs: [...]}}"
+        )
+    derived = []
+    for name, d in derived_cfg.items():
+        if not isinstance(d, dict) or "function" not in d or "inputs" not in d:
+            raise ValueError(f"Derived column {name}: 'function' and 'inputs' are needed")
+        unknown = set(d) - {"function", "inputs", *SELECTION_KEYS}
+        if unknown:
+            raise ValueError(f"Derived column {name}: unknown options {sorted(unknown)}")
+        func = d["function"]
+        if func not in DERIVED_FUNCTIONS:
+            raise ValueError(
+                f"Derived column {name}: unknown function {func}, "
+                f"available: {sorted(DERIVED_FUNCTIONS)}"
+            )
+        inputs = [d["inputs"]] if isinstance(d["inputs"], str) else list(d["inputs"])
+        n_args = len(inspect.signature(DERIVED_FUNCTIONS[func]).parameters)
+        if len(inputs) != n_args:
+            raise ValueError(
+                f"Derived column {name}: function {func} takes {n_args} inputs, "
+                f"{len(inputs)} given"
+            )
+        if name in model_columns:
+            raise ValueError(f"Derived column {name}: same name as the column of a model")
+        entry = {"column_name": name, "function": func, "inputs": inputs}
+        for key in SELECTION_KEYS:
+            entry[key] = d.get(key)
+        derived.append(entry)
+    return derived
+
+
+def applies_to(entry, dataset, category):
+    """True if the model / derived column is applied to the dataset and region."""
+    return (
+        matches(dataset, entry["datasets"])
+        and matches(category, entry["regions"])
+        and not (entry["exclude_datasets"] and matches(dataset, entry["exclude_datasets"]))
+        and not (entry["exclude_regions"] and matches(category, entry["exclude_regions"]))
+    )
+
+
 def models_for(models, dataset, category):
-    """Models to be applied to the given dataset and region."""
-    return [
-        m
-        for m in models
-        if matches(dataset, m["datasets"])
-        and matches(category, m["regions"])
-        and not (m["exclude_datasets"] and matches(dataset, m["exclude_datasets"]))
-        and not (m["exclude_regions"] and matches(category, m["exclude_regions"]))
-    ]
+    """Models (or derived columns) to be applied to the given dataset and region."""
+    return [m for m in models if applies_to(m, dataset, category)]
+
+
+def _to_numpy(array):
+    if isinstance(array, ak.Array):
+        return ak.to_numpy(array)
+    return np.asarray(array)
+
+
+def evaluate_derived(derived, columns, unit_name=""):
+    """
+    Compute the derived columns from `columns` ({name: per-event array}: the
+    input columns and the scores of the models). Return {name: array} of the
+    new columns; each derived column can use the ones computed before it.
+    """
+    new = {}
+    for d in derived:
+        args = []
+        for col in d["inputs"]:
+            if col in new:
+                arr = new[col]
+            elif col in columns:
+                arr = _to_numpy(columns[col])
+            else:
+                raise KeyError(
+                    f"{unit_name}: column {col} needed by the derived column "
+                    f"{d['column_name']} is neither in the input files nor produced by a model"
+                )
+            if arr.ndim != 1:
+                raise ValueError(
+                    f"{unit_name}: column {col} of the derived column {d['column_name']} "
+                    "is not a per-event column"
+                )
+            args.append(arr)
+        new[d["column_name"]] = np.asarray(DERIVED_FUNCTIONS[d["function"]](*args))
+    return new
+
+
+def derived_inputs(derived):
+    """Names of all the input columns of the derived columns."""
+    return {c for d in derived for c in d["inputs"]}
 
 
 # ---------------------------------------------------------------------------
@@ -1314,10 +1444,10 @@ def _process_parquet_file(task):
     Read one parquet file, evaluate the models and write a copy with the new
     columns. Run in a separate process when workers > 1.
     """
-    src, dst, models, chunk_size, unit_name, overwrite_columns, extra = task
+    src, dst, models, chunk_size, unit_name, overwrite_columns, extra, derived = task
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     tmp_dst = dst + ".tmp"
-    if not models:
+    if not models and not derived:
         # nothing to add: plain copy, without loading the file in memory
         fetch_input(src, dst)
         return
@@ -1341,7 +1471,8 @@ def _process_parquet_file(task):
         os.replace(tmp_dst, dst)
         return
 
-    needed = columns_needed(models)
+    needed = columns_needed(models) if models else set()
+    needed_derived = derived_inputs(derived)
 
     def row_groups_with_scores():
         # one row group at a time, so that the memory does not scale with the
@@ -1352,10 +1483,17 @@ def _process_parquet_file(task):
             # converted with awkward (same arrow schema as ak.to_parquet, used
             # by PocketCoffea), so that the files read back the same way
             array = ak.from_parquet(src, row_groups=[i])
-            columns = {c: array[c] for c in array.fields if c in needed}
-            add_extra_columns(columns, extra, needed, len(array))
-            events = build_events(columns, models, len(array), unit_name)
-            scores = evaluate_in_chunks(models, events, chunk_size)
+            scores = {}
+            if models:
+                columns = {c: array[c] for c in array.fields if c in needed}
+                add_extra_columns(columns, extra, needed, len(array))
+                events = build_events(columns, models, len(array), unit_name)
+                scores = evaluate_in_chunks(models, events, chunk_size)
+            if derived:
+                # inputs: the saved columns and the scores just computed
+                inputs = {c: array[c] for c in array.fields if c in needed_derived}
+                inputs.update(scores)
+                scores.update(evaluate_derived(derived, inputs, unit_name))
             for name, arr in scores.items():
                 if name in array.fields:
                     if not overwrite_columns:
@@ -1400,13 +1538,17 @@ def run_parquet_models(cfg, parquet_dir, out, pool):
         dataset = parts[0]
         category = parts[1] if len(parts) > 1 else ""
         unit_models = models_for(cfg["models"], dataset, category)
-        if not unit_models and not cfg["copy_unprocessed"]:
+        unit_derived = models_for(cfg["derived_columns"], dataset, category)
+        if not unit_models and not unit_derived and not cfg["copy_unprocessed"]:
             logger.debug(f"{leaf}: no model to apply, skipped")
             continue
         files = parquet_files(os.path.join(parquet_dir, leaf), cfg["max_parquet_files"])
         unit_dir = os.path.normpath(os.path.join(subdir, leaf))
-        if unit_models:
-            logger.info(f"{leaf}: {len(files)} files, models {[m['name'] for m in unit_models]}")
+        if unit_models or unit_derived:
+            logger.info(
+                f"{leaf}: {len(files)} files, models {[m['name'] for m in unit_models]}, "
+                f"derived columns {[d['column_name'] for d in unit_derived]}"
+            )
         else:
             logger.info(f"{leaf}: {len(files)} files, no model to apply, copied")
         if cfg["remove_original"]:
@@ -1425,7 +1567,7 @@ def run_parquet_models(cfg, parquet_dir, out, pool):
                 out.publish(rel)
             if todo != "produce":
                 continue
-            if not unit_models:
+            if not unit_models and not unit_derived:
                 # merged directly from the input files
                 merge_only_units.append((files, rel))
                 continue
@@ -1463,6 +1605,7 @@ def run_parquet_models(cfg, parquet_dir, out, pool):
                 leaf,
                 cfg["overwrite_columns"],
                 extra,
+                unit_derived,
             )
             tasks.append((unit_dir, rel, task))
 
@@ -1664,19 +1807,24 @@ def run_coffea_models(cfg, coffea_files, out, pool):
             acc["columns"], cfg["variations"]
         ):
             unit_models = models_for(cfg["models"], dataset, category)
+            unit_derived = models_for(cfg["derived_columns"], dataset, category)
             unit_name = f"{sample}/{dataset}/{category}/{variation}"
-            if not unit_models:
+            if not unit_models and not unit_derived:
                 logger.debug(f"No model for {unit_name}")
                 continue
             n_events = n_events_from_columns(cols)
+            logger.info(
+                f"{unit_name}: {n_events} events, models {[m['name'] for m in unit_models]}, "
+                f"derived columns {[d['column_name'] for d in unit_derived]}"
+            )
+            futures = []
+            if not unit_models:
+                jobs.append((unit_name, cols, futures, unit_derived))
+                continue
             needed = columns_needed(unit_models)
             columns = {k: _value(v) for k, v in cols.items() if k in needed}
             add_extra_columns(columns, extra_columns_for(cfg, dataset), needed, n_events)
             events = build_events(columns, unit_models, n_events, unit_name)
-            logger.info(
-                f"{unit_name}: {n_events} events, models {[m['name'] for m in unit_models]}"
-            )
-            futures = []
             for start in range(0, max(n_events, 1), cfg["chunk_size"]):
                 chunk = events[start : start + cfg["chunk_size"]]
                 if pool is None:
@@ -1685,11 +1833,19 @@ def run_coffea_models(cfg, coffea_files, out, pool):
                     futures.append(
                         pool.submit(evaluate_in_chunks, unit_models, chunk, cfg["chunk_size"])
                     )
-            jobs.append((unit_name, cols, futures))
+            jobs.append((unit_name, cols, futures, unit_derived))
 
-        for unit_name, cols, futures in jobs:
-            results = [f.result() if pool is not None else f for f in futures]
-            scores = {k: np.concatenate([r[k] for r in results]) for k in results[0]}
+        for unit_name, cols, futures, unit_derived in jobs:
+            scores = {}
+            if futures:
+                results = [f.result() if pool is not None else f for f in futures]
+                scores = {k: np.concatenate([r[k] for r in results]) for k in results[0]}
+            if unit_derived:
+                # inputs: the saved columns and the scores just computed
+                needed_derived = derived_inputs(unit_derived)
+                inputs = {k: _value(v) for k, v in cols.items() if k in needed_derived}
+                inputs.update(scores)
+                scores.update(evaluate_derived(unit_derived, inputs, unit_name))
             for name, arr in scores.items():
                 if name in cols:
                     if not cfg["overwrite_columns"]:
@@ -1831,6 +1987,9 @@ def main(argv=None):
         logger.setLevel(logging.DEBUG)
     cfg = parse_config(args)
     models = cfg["models"]
+    derived = cfg["derived_columns"]
+    # new columns to add (ONNX models and/or derived columns), otherwise merge only
+    adds_columns = bool(models or derived)
 
     # input: PocketCoffea output directory, coffea file or parquet directory
     inp = os.path.abspath(root_to_local(cfg["input"])).rstrip("/")
@@ -1844,7 +2003,7 @@ def main(argv=None):
     # columns in the coffea files or in parquet files?
     coffea_files = find_coffea_files(inp, cfg["process_output_all"]) if run_dir else []
     columns_in_coffea = False
-    if models and coffea_files:
+    if adds_columns and coffea_files:
         from coffea.util import load
 
         columns_in_coffea = bool(load(coffea_files[0]).get("columns"))
@@ -1866,7 +2025,7 @@ def main(argv=None):
         if config_file:
             # merge only: always from the original chunks (also when the
             # config.json was updated by a previous run)
-            parquet_dir, redirector = parquet_dir_from_config(config_file, original=not models)
+            parquet_dir, redirector = parquet_dir_from_config(config_file, original=not adds_columns)
         elif not inp.endswith(".coffea"):
             parquet_dir = inp
         parquet_dir = cfg["parquet_input"] or parquet_dir
@@ -1882,7 +2041,7 @@ def main(argv=None):
     # xrootd redirector of the input, used if a read through /pnfs hangs
     input_redirector = redirector
 
-    if models and cfg["update_config"] and not cfg["copy_unprocessed"]:
+    if adds_columns and cfg["update_config"] and not cfg["copy_unprocessed"]:
         logger.info("--update-config: copy_unprocessed set, to have all the columns in the output")
         cfg["copy_unprocessed"] = True
     if cfg["update_config"] and cfg["variations"]:
@@ -1895,7 +2054,7 @@ def main(argv=None):
     if output is None:
         if columns_in_coffea:
             raise ValueError("The output directory (-o) is needed for the coffea columns")
-        if not models:
+        if not adds_columns:
             name = "merged_parquet_files"
         else:
             name = "onnx_merged_parquet_files" if cfg["merge"] else "onnx_parquet_files"
@@ -1944,7 +2103,7 @@ def main(argv=None):
             f"--remove-original: the original files in {parquet_dir} are removed after "
             "the check of the output files"
         )
-        if models and not cfg["copy_unprocessed"]:
+        if adds_columns and not cfg["copy_unprocessed"]:
             logger.info(
                 "--remove-original: the original files of the directories without models "
                 "are not in the output (copy_unprocessed false) and are kept"
@@ -1961,9 +2120,14 @@ def main(argv=None):
             f"column {m['column_name']}, regions {m['regions'] or 'all'}, "
             f"datasets {m['datasets'] or 'all'}"
         )
+    for d in derived:
+        logger.info(
+            f"Derived column {d['column_name']} = {d['function']}({', '.join(d['inputs'])}), "
+            f"regions {d['regions'] or 'all'}, datasets {d['datasets'] or 'all'}"
+        )
 
     pool = None
-    if models and cfg["workers"] > 1:
+    if adds_columns and cfg["workers"] > 1:
         pool = ProcessPoolExecutor(
             max_workers=cfg["workers"], initializer=configure_reads, initargs=reads
         )
@@ -1980,7 +2144,7 @@ def main(argv=None):
     completed = False
     merged = {}
     try:
-        if not models:
+        if not adds_columns:
             merged = run_merge(cfg, parquet_dir, out)
         elif columns_in_coffea:
             run_coffea_models(cfg, coffea_files, out, pool)

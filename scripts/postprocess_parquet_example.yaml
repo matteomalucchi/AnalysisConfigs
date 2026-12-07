@@ -122,6 +122,22 @@ process_output_all: false
 #     "*_2024_EraC": 13
 #     "*_2024_EraD": 14
 
+# Optional: new per-event columns computed from other columns (saved in the
+# input or produced by the models above), as {new column: {function, inputs}}.
+# `function` is one of the functions of DERIVED_FUNCTIONS in
+# postprocess_parquet.py, applied to the `inputs` columns (in this order):
+#   fraction: a / (a + b) (0 where a + b == 0), e.g. the pairwise
+#             discriminant P_i / (P_i + P_j) of a multi-class model
+# They are computed in the order of the config, so a derived column can use the
+# ones defined before it. Optional selection as for the models: regions,
+# datasets, exclude_datasets, exclude_regions (default: all). They can also be
+# used without models.
+# derived_columns:
+#   events_sig_bkg_dnn_score_ggF_vs_VBF:
+#     function: fraction
+#     inputs: [events_sig_bkg_dnn_score_new_0, events_sig_bkg_dnn_score_new_1]
+#     regions: ["4b_*signal_region*"]
+
 models:
   - name: sig_bkg_dnn
     # path to the onnx file
