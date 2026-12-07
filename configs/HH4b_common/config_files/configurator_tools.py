@@ -365,6 +365,12 @@ def define_single_category(
             cut_list.append(cuts.hh4b_vbf_2_jets(VBF_BOOSTED_PAIR_COLL))
             cut_list.append(cuts.hh4b_boosted_vbf_region)
     # mass cuts
+    # signal region extended to the ZZ, ZH and HZ windows (as in the second approach)
+    elif "ZZ_ZH_HZ" in category_name:
+        if "control" in category_name:
+            cut_list.append(cuts.hh4b_mass_plane_region("control"))
+        if "signal" in category_name:
+            cut_list.append(cuts.hh4b_mass_plane_region("signal"))
     elif "VR1" not in category_name:
         if "control" in category_name:
             if not wide_cr:
