@@ -51,12 +51,17 @@ For each region and each variable:
   missing in the files, it is built from the `postW` one with weight 1;
 - the MC samples, in `overlay` and `stack` mode.
 
-Normalisation (`-n`):
+The legend shows the weighted number of events of each histogram after the normalisation. It is
+counted in the bins that are compared, so without the blinded bins and the removed first bin. For
+the data this is the sum of the weights: weight 1 for the 4b and preW data, and the morphing weights
+(`-wc`) for postW. For the MC samples it is the sum of the MC weights.
 
-- `sum_weights`/`num_events`: the 2b `postW` and `preW` data are scaled by the ratio of the 4b
-  data to the 2b data. The ratio uses the sum of weights or the number of events of the whole
-  category. By default the CR factors are also used in the SR. With `-sn` each region uses its own
-  factors;
+Normalisation (`-n`). It is computed separately for every histogram, using only the compared
+bins (blinded bins and the removed first bin excluded), in the same region:
+
+- `sum_weights`: the 2b `postW` and `preW` histograms are scaled so that their sum of weights
+  equals the 4b one;
+- `num_events`: the same, using the number of events;
 - `density`: every histogram is normalised to unit area.
 
 The MC weights are not normalised to the data. They are rescaled by `lumi / 26.27`: the 2022 postEE
@@ -76,7 +81,10 @@ of the script (default `score`). Only the score variables get:
 
 - the constant signal binning, plus the `_TRANSFORM` and `_UNIFORM` versions (only with MC);
 - the blinding in the SR;
-- the $s/\sqrt{b}$ plots (only in `stack` mode).
+- the $s/\sqrt{b}$ plots (only with MC);
+- the removal of the first bin with `--remove-first-bin`. The events in the first bin are then
+  ignored everywhere: in the plots, the normalisation, the $\chi^2$, the pull and the
+  $s/\sqrt{b}$.
 
 Blinding is on by default, as in `plot_DNN_score.py`. In the signal regions, the 4b data in the
 highest 20% of the bins (`BLINDED_SIGNAL_FRACTION`) of the score variables is removed. The blinded
@@ -91,9 +99,10 @@ Additional outputs:
   (or `postW + MC` in `stack` mode) and `preW` histograms with respect to the 4b data, for every
   variable (as in `plot_2bMorphedvs4b.py`);
 - `N_<collection>`: the multiplicity of each jagged collection;
-- in `stack` mode, only for the score variables: `<score>_sob`, `<score>_sig` and `<score>_bkg`, with
-  the bin-by-bin $s/\sqrt{b}$, signal (sum of the MC samples) and background (2b morphed data).
-  The combined $s/\sqrt{b}$ is shown on the score plot;
+- with MC (`overlay` or `stack`), only for the score variables: `<score>_sob`, `<score>_sig` and
+  `<score>_bkg`, with the bin-by-bin $s/\sqrt{b}$, signal (sum of the MC samples) and background
+  (2b morphed data). The combined $s/\sqrt{b}$ is shown on the score plot. Bins without
+  background are skipped;
 - `event_counts_DATA.txt` and `event_counts_MC<j>.txt`: the number of events and the sum of
   weights in each category.
 
@@ -141,8 +150,8 @@ plotted.
 | `-vd`, `--variables-dict` | `None` | Name of the dictionary in `-vf` with the variables to plot. Default: plot all the variables. |
 | `--unblind` | `False` | Do not blind the score variables. By default the 4b data in the highest 20% of the score bins in the SR is blinded and ignored in the ratio, the $\chi^2$ and the pull. |
 | `-o`, `--output` | `plots_morphing_closure` (`test_morphing_closure` with `--test`) | Output directory. |
+| `--remove-first-bin` | `False` | Remove the first bin of the score variables, from the plots, the normalisation, the $\chi^2$, the pull and the $s/\sqrt{b}$. |
 | `-n`, `--normalisation` | `sum_weights` | `sum_weights`, `num_events` or `density` (see above). |
-| `-sn`, `--separate-normalisation` | `False` | Compute the 2b normalisation separately in each region. By default the CR factors are also used in the SR. |
 | `-r`, `--region-suffix` | `""` | Suffix added to the region names (e.g. `-r _VR1` reads `4b_VR1_control_region`, ...). |
 | `-r2`, `--run2` | `False` | Use the Run2 (`DHH` pairing) categories, ending in `Run2`. |
 | `--vbf` | `False` | VBF analysis: plot the `vbf_` and `ggf_` CR and SR separately, and their sum (`CR_MERGED`, `SR_MERGED`). |
