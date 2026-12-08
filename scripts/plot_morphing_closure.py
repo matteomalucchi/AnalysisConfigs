@@ -579,6 +579,14 @@ def plot_single_var_from_columns(
         # extend the first and last bin to 0 and 1 (or keep the range if wider)
         bins[0] = min(bins[0], 0.0)
         bins[-1] = max(bins[-1], 1.0)
+    elif is_score(var):
+        # score without MC: uniform bins between 0 and 1 (or wider if needed),
+        # so that all the events are included (no quantile range)
+        bins = np.linspace(
+            min(0.0, col_ref.min(initial=0.0)),
+            max(1.0, col_ref.max(initial=1.0)),
+            NUMBER_OF_BINS + 1,
+        )
     elif (
         np.issubdtype(col_ref.dtype, np.integer)
         and len(col_ref)
@@ -595,6 +603,11 @@ def plot_single_var_from_columns(
             print(f"WARNING: degenerate range {range_4b} for {var} in {cats_name}, widening it")
             range_4b = (range_4b[0] - 0.5, range_4b[0] + 0.5)
         bins = np.linspace(range_4b[0], range_4b[1], NUMBER_OF_BINS + 1)
+
+    if is_score(var):
+        # include the events exactly on the upper edge (e.g. score = 1),
+        # which would otherwise be out of the histogram
+        bins[-1] = np.nextafter(bins[-1], np.inf)
 
     # blind the highest score bins of the 4b data in the SR
     # (the blinded bins are ignored in the normalisation, ratio, chi2 and pull)

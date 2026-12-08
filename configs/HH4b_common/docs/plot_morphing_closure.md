@@ -82,9 +82,12 @@ Binning:
 
 - 20 bins between the 0.1% and 99.9% quantiles of the 4b data;
 - integer variables get one bin per value if their range is smaller than 200;
-- with MC, the score variables use 20 bins with constant signal yield. These bins are computed on the first MC sample, in the same region. The score is then
-  also plotted as `<score>_TRANSFORM` (the same bins drawn with equal width) and
-  `<score>_UNIFORM` (20 uniform bins between 0 and 1).
+- the score variables always use all the events (no quantile range). Without MC they use 20
+  uniform bins between 0 and 1 (widened if the 4b score goes beyond this range). With MC they use
+  20 bins with constant signal yield. These bins are computed on the first MC sample, in the same
+  region, and extended to 0 and 1. The score is then also plotted as `<score>_TRANSFORM` (the
+  same bins drawn with equal width) and `<score>_UNIFORM` (20 uniform bins between 0 and 1). The
+  upper edge is moved just above the last value, so that scores equal to 1 are included.
 
 Score variables are the variables whose name contains `SCORE_STRING`, a global variable at the top
 of the script (default `score`). Only the score variables get:
