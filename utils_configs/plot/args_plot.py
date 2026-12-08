@@ -144,6 +144,45 @@ parser.add_argument(
     help="Name of the column used as weight when filling the histograms (default: weight)",
     default="weight",
 )
+parser.add_argument(
+    "-mm",
+    "--mc-mode",
+    type=str,
+    choices=["data", "overlay", "stack"],
+    help="Only for plot_morphing_closure.py. data: plot only data. "
+    "overlay: overlay the MC samples (-im) as lines. "
+    "stack: stack the MC samples on top of the 2b morphed data",
+    default="data",
+)
+parser.add_argument(
+    "-ml",
+    "--mc-labels",
+    type=str,
+    nargs="+",
+    help="Only for plot_morphing_closure.py. Legend labels of the MC samples (one per -im file)",
+    default=None,
+)
+parser.add_argument(
+    "-vf",
+    "--variables-file",
+    type=str,
+    help="Only for plot_morphing_closure.py. Python file with the dictionary of the variables to plot",
+    default="configs/HH4b_common/dnn_input_variables.py",
+)
+parser.add_argument(
+    "-vd",
+    "--variables-dict",
+    type=str,
+    help="Only for plot_morphing_closure.py. Name of the dictionary in --variables-file "
+    "with the variables to plot (default: None, plot all the variables)",
+    default=None,
+)
+parser.add_argument(
+    "--unblind",
+    action="store_true",
+    help="Only for plot_morphing_closure.py. Do not blind the highest score bins of the 4b data in the SR",
+    default=False,
+)
 
 args = parser.parse_args()
 
