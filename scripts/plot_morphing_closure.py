@@ -526,6 +526,10 @@ def plot_sob(var, dir_cat, bins, s_hist, b_hist, lumi, era_string):
     sob_string = r"$s/\sqrt{{{{b}}}}$ = {:.3f} $\pm$ {:.3f}".format(sob, sob_err)
     bins_center = (bins[1:] + bins[:-1]) / 2
 
+    # Save s/sqrt(b), sig and bkg plots in a dedicated subdirectory of the region
+    dir_sob = os.path.join(dir_cat, "sob_sig_bkg")
+    os.makedirs(dir_sob, exist_ok=True)
+
     for plot_var, plot_var_err, axis_name, plot_name in zip(
         [sob_list, s, b],
         [sob_err_list, s_err, b_err],
@@ -550,7 +554,7 @@ def plot_sob(var, dir_cat, bins, s_hist, b_hist, lumi, era_string):
                 cmstext=args.cmstext,
                 figsize=[13, 13],
             )
-            .set_output(os.path.join(dir_cat, f"{var}_{plot_name}"))
+            .set_output(os.path.join(dir_sob, f"{var}_{plot_name}"))
             .set_options(set_ylim=False)
             .set_labels(var.replace("Run2", ""), axis_name)
             .set_data(graph_dict, plot_type="graph")
