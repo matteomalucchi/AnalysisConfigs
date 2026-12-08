@@ -246,6 +246,8 @@ class HEPPlotter:
                 independent ratios can be drawn in the same ratio panel this way).
                 The pull plot is drawn below the ratio plot if set_options(pull=True) is used.
                 Use {"plot_pull": False} inside the style dict to exclude a histogram from the pull plot (default True).
+                Use {"plot_ratio": False} inside the style dict to draw a histogram only in the main panel
+                (no ratio, pull and chi2), e.g. a signal overlaid on the data (default True).
                 Optional systematic uncertainties can be passed with {"syst_unc": array} inside the style dict
                 (absolute, one value per bin): symmetric (array) or asymmetric ([down, up]).
         - For 2D histograms:
@@ -860,6 +862,7 @@ class HEPPlotter:
                 and ratio_plot
                 and not is_ref
                 and series_ref_hist is not None
+                and style.get("plot_ratio", True)
             ):
                 self._apply_chi_square(ax, hist_cmp, ref_cmp, index, style, name=name)
 
@@ -867,7 +870,12 @@ class HEPPlotter:
                 self._apply_mean_std(ax, hist_1d, name, style, index)
 
             # ratio
-            if ratio_plot and ax_ratio is not None and series_ref_hist is not None:
+            if (
+                ratio_plot
+                and ax_ratio is not None
+                and series_ref_hist is not None
+                and style.get("plot_ratio", True)
+            ):
                 if self.reference_to_den:
                     self._plot_ratio(
                         ax_ratio,
@@ -897,6 +905,7 @@ class HEPPlotter:
                 and ax_pull is not None
                 and series_ref_hist is not None
                 and style.get("plot_pull", True)
+                and style.get("plot_ratio", True)
             ):
                 if self.reference_to_den:
                     self._plot_pull(
