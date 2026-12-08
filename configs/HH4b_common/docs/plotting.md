@@ -72,7 +72,7 @@ score variables use 20 bins with constant signal yield (computed on the MC signa
 | `-i`, `--input-data` | *required* | Coffea files of the data, or a directory: in this case all the `.coffea` files in it whose name contains `DATA` or `Mixed` are used. |
 | `-im`, `--input-mc` | `None` | MC signal coffea files (or a directory: all the `.coffea` files without `DATA` in the data directory). Used for the constant-signal binning of the score and for `--comparison`. |
 | `-o`, `--output` | `plots_2bVS4b` (`test_2bVS4b` with `--test`) | Output directory (the suffix `_<normalisation>` is appended). |
-| `-n`, `--normalisation` | `sum_weights` | `sum_weights`: scale the 2b histograms to the sum of weights of the 4b one. `num_events`: scale them to the number of 4b events. `density`: normalise all histograms to unit area. |
+| `-n`, `--normalisation` | `sum_weights` | `sum_weights`: scale the 2b histograms to the sum of weights of the 4b one. `num_events`: scale them to the number of 4b events. `density`: normalise all histograms to unit area. The normalisation is computed separately in each plot, with the events inside the histogram bins (the ones that are plotted and compared). |
 | `-r`, `--region-suffix` | `""` | Suffix added to the region names (e.g. `-r _VR1` reads `4b_VR1_control_region`, ...). |
 | `-r2`, `--run2` | `False` | Use the Run2 (`DHH` pairing) categories, ending in `Run2`. |
 | `--vbf` | `False` | VBF analysis: plot the `vbf_` and `ggf_` CR and SR separately, and their sum (`CR_MERGED`, `SR_MERGED`). |

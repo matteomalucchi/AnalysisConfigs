@@ -727,30 +727,6 @@ def plot_single_var_from_columns(
                 weights_den = weights_den[~bad_weights]
                 col_den = col_den[~bad_weights]
 
-            # WARNING: the weights are different for the additional jets because
-            # the number of events is different since it's computed after the masking of the PAD_VALUE
-            if args.normalisation == "num_events":
-                norm_factor_den = len(weights_den) / len(weights_num)
-                norm_factor_num = 1.0
-            elif args.normalisation == "sum_weights":
-                norm_factor_den = weights_num.sum() / weights_den.sum()
-                norm_factor_num = 1.0
-            elif args.normalisation == "density":
-                norm_factor_den = 1 / weights_den.sum()
-                norm_factor_num = 1 / weights_num.sum()
-            else:
-                raise ValueError(
-                    f"Unknown normalisation type {args.normalisation}. Use num_events or sum_weights"
-                )
-
-            print(
-                f"Plotting from columns {var} for {cat} with norm {norm_factor_den} and weights sum {weights_den.sum()}"
-            )
-
-            # normalize the weights
-            weights_den = weights_den * norm_factor_den
-            weights_num = weights_num * norm_factor_num
-
             # fix the bins and range
             if "score" in var and CONST_SIG_BINNING:
                 bins = (
@@ -797,6 +773,32 @@ def plot_single_var_from_columns(
 
             if "TRANSFORM" in var:
                 bins = np.linspace(bins[0], bins[-1], NUMBER_OF_BINS + 1)
+
+            # normalisation, computed with the events inside the histogram bins
+            # (the ones that are plotted and compared)
+            # WARNING: the weights are different for the additional jets because
+            # the number of events is different since it's computed after the masking of the PAD_VALUE
+            in_bins_den = (col_den >= bins[0]) & (col_den < bins[-1])
+            in_bins_num = (col_num >= bins[0]) & (col_num < bins[-1])
+            if args.normalisation == "num_events":
+                norm_factor_den = in_bins_num.sum() / in_bins_den.sum()
+            elif args.normalisation == "sum_weights":
+                norm_factor_den = (
+                    weights_num[in_bins_num].sum() / weights_den[in_bins_den].sum()
+                )
+            elif args.normalisation == "density":
+                norm_factor_den = 1 / weights_den[in_bins_den].sum()
+            else:
+                raise ValueError(
+                    f"Unknown normalisation type {args.normalisation}. Use num_events or sum_weights"
+                )
+
+            print(
+                f"Plotting from columns {var} for {cat} with norm {norm_factor_den} and weights sum {weights_den.sum()}"
+            )
+
+            # normalize the weights
+            weights_den = weights_den * norm_factor_den
 
             histo = Hist.new.Var(bins, name=var, flow=False).Weight()
             histo.fill(col_den, weight=weights_den)
