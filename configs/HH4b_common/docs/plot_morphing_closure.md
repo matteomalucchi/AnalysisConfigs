@@ -176,6 +176,7 @@ plotted.
 | `--vbf` | `False` | VBF analysis: plot the `vbf_` and `ggf_` CR and SR separately, and their sum (`CR_MERGED`, `SR_MERGED`). |
 | `--boosted` | `False` | Boosted analysis: plot the boosted ABCD regions (`boosted_vbf_incl_*`). |
 | `--mixed` | `False` | Mixed datasets: compare `4b_*_region` with `4b_*_region_postW/preW` from the `Mixed` files. |
+| `--ext-mass-regions` | `False` | Also plot the extended mass regions (ZZ, ZH and HZ windows), `CR_ZZ_ZH_HZ` and `SR_ZZ_ZH_HZ`: `4b_ZZ_ZH_HZ_<control/signal>_region` vs `2b_ZZ_ZH_HZ_<control/signal>_region_postW/preW`, in addition to the regions of the selected mode. If the `postW` categories are missing, they are built from the `preW` ones with the `-wc` weights. |
 | `-om`, `--onnx-model` | `""` | Path to an ONNX model of the signal/background DNN: the score `events_sig_bkg_dnn_score` is recomputed from the saved columns, for data and MC. |
 | `-v`, `--input-variables` | `sig_bkg_dnn_input_variables` | Name of the list in [`dnn_input_variables.py`](../dnn_input_variables.py) with the inputs of the `-om` model. |
 | `-wc`, `--weight-column` | `weight` | Column used as weight of the data histograms (e.g. a different morphing weight). |

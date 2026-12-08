@@ -59,6 +59,8 @@ def get_morphing_closure_categories(args, merge_sep="+"):
     (and as category of the MC samples). Merged categories are named
     "<cat_1><merge_sep><cat_2>" and are the sum of the sub-categories.
     Only one of --run2, --boosted, --vbf, --mixed is used, in this order.
+    With --ext-mass-regions the ZZ/ZH/HZ regions are added (if the postW
+    categories are missing, they are built from the preW ones).
     """
     r = args.region_suffix
     cat_dict = {}
@@ -111,6 +113,14 @@ def get_morphing_closure_categories(args, merge_sep="+"):
                 f"4b{r}_{name}",
                 f"2b{r}_{name}_postW",
                 f"2b{r}_{name}_preW",
+            ]
+    if args.ext_mass_regions:
+        # extended mass regions (ZZ, ZH and HZ windows), added to the ones above
+        for region, name in [("CR", "control_region"), ("SR", "signal_region")]:
+            cat_dict[f"{region}_ZZ_ZH_HZ{r}"] = [
+                f"4b{r}_ZZ_ZH_HZ_{name}",
+                f"2b{r}_ZZ_ZH_HZ_{name}_postW",
+                f"2b{r}_ZZ_ZH_HZ_{name}_preW",
             ]
     return cat_dict
 

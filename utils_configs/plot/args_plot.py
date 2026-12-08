@@ -178,6 +178,13 @@ parser.add_argument(
     default=None,
 )
 parser.add_argument(
+    "--ext-mass-regions",
+    action="store_true",
+    help="Also plot the extended mass regions (ZZ, ZH and HZ windows): "
+    "4b_ZZ_ZH_HZ_control/signal_region vs 2b_ZZ_ZH_HZ_control/signal_region_postW/preW",
+    default=False,
+)
+parser.add_argument(
     "-nm",
     "--norm-mode",
     type=str,

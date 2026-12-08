@@ -211,6 +211,18 @@ else:
         # f"CR{args.region_suffix}_4b_Run2SPANet": [f"4b{args.region_suffix}_control_regionRun2", f"4b{args.region_suffix}_control_region"],
     }
 
+if args.ext_mass_regions:
+    # extended mass regions (ZZ, ZH and HZ windows), added to the ones above
+    # (if the postW categories are missing, they are built from the preW ones)
+    for region, name in [("CR", "control_region"), ("SR", "signal_region")]:
+        cat_dict[f"{region}_ZZ_ZH_HZ{args.region_suffix}"] = [
+            [
+                f"4b{args.region_suffix}_ZZ_ZH_HZ_{name}",
+                f"2b{args.region_suffix}_ZZ_ZH_HZ_{name}_postW",
+                f"2b{args.region_suffix}_ZZ_ZH_HZ_{name}_preW",
+            ]
+        ]
+
 if args.comparison:
     # Compare distributions for DATA and MC
     # Keyword: "DATAMC"
