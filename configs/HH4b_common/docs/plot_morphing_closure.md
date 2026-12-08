@@ -129,8 +129,9 @@ Additional outputs:
 - `N_<collection>`: the multiplicity of each jagged collection;
 - with MC (`overlay` or `stack`), only for the score variables: `<score>_sob`, `<score>_sig` and
   `<score>_bkg`, with the bin-by-bin $s/\sqrt{b}$, signal (sum of the MC samples) and background
-  (2b morphed data). The combined $s/\sqrt{b}$ is shown on the score plot. Bins without
-  background are skipped;
+  (2b morphed data), saved in the `sob_sig_bkg/` subdirectory of the region directory to keep
+  them separate from the closure plots. The combined $s/\sqrt{b}$ is shown on the score plot.
+  Bins without background are skipped;
 - `event_counts_DATA.txt` and `event_counts_MC<j>.txt`: the number of events and the sum of
   weights in each category.
 
