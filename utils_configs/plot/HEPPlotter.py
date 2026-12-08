@@ -111,7 +111,7 @@ class HEPPlotter:
             "legend_pull_loc": "best",
             ## pull plot (1D only, requires a reference histogram)
             "pull": False,
-            ## boolean mask of the blinded bins (1D only): excluded from the chi2 and the pull
+            ## boolean mask of the blinded bins (1D only): excluded from the ratio, the chi2 and the pull
             "blinded_bins": None,
             ## systematic uncertainties (style key "syst_unc")
             "sum_syst_in_quadrature": False,
@@ -1383,6 +1383,12 @@ class HEPPlotter:
                 comparison="split_ratio" if is_reference else "ratio",
                 h1_w2method="sqrt",
             )
+            # the blinded bins are not drawn
+            if self.blinded_bins is not None:
+                blinded = np.asarray(self.blinded_bins, dtype=bool)
+                ratio = np.where(blinded, np.nan, ratio)
+                err_up = np.where(blinded, np.nan, err_up)
+                err_down = np.where(blinded, np.nan, err_down)
         else:
             bins = None
             ratio = ratio_hist

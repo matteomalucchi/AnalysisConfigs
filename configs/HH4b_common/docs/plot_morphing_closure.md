@@ -72,8 +72,7 @@ Binning:
   `<score>_UNIFORM` (20 uniform bins between 0 and 1).
 
 Score variables are the variables whose name contains `SCORE_STRING`, a global variable at the top
-of the script (default `_score_`). The check is done on `<variable>_`, so names ending in `_score`
-also match (e.g. `events_sig_bkg_dnn_score`). Only the score variables get:
+of the script (default `score`). Only the score variables get:
 
 - the constant signal binning, plus the `_TRANSFORM` and `_UNIFORM` versions (only with MC);
 - the blinding in the SR;
@@ -81,7 +80,8 @@ also match (e.g. `events_sig_bkg_dnn_score`). Only the score variables get:
 
 Blinding is on by default, as in `plot_DNN_score.py`. In the signal regions, the 4b data in the
 highest 20% of the bins (`BLINDED_SIGNAL_FRACTION`) of the score variables is removed. The blinded
-bins are excluded from the $\chi^2$ (and from its ndof) and are not drawn in the pull. Use
+bins are ignored everywhere: they are excluded from the $\chi^2$ (and from its ndof) and are
+not drawn in the ratio and in the pull. Use
 `--unblind` to disable the blinding.
 
 Additional outputs:
@@ -139,7 +139,7 @@ plotted.
 | `-ml`, `--mc-labels` | `None` | Legend labels of the MC samples, one per `-im` file. By default the label is `HH (κλ=<value>)` if the file name contains `kl-<value>`, otherwise the file name. |
 | `-vf`, `--variables-file` | `configs/HH4b_common/dnn_input_variables.py` | Python file with the dictionary of the variables to plot. |
 | `-vd`, `--variables-dict` | `None` | Name of the dictionary in `-vf` with the variables to plot. Default: plot all the variables. |
-| `--unblind` | `False` | Do not blind the score variables. By default the 4b data in the highest 20% of the score bins in the SR is blinded and excluded from the $\chi^2$ and the pull. |
+| `--unblind` | `False` | Do not blind the score variables. By default the 4b data in the highest 20% of the score bins in the SR is blinded and ignored in the ratio, the $\chi^2$ and the pull. |
 | `-o`, `--output` | `plots_morphing_closure` (`test_morphing_closure` with `--test`) | Output directory. |
 | `-n`, `--normalisation` | `sum_weights` | `sum_weights`, `num_events` or `density` (see above). |
 | `-sn`, `--separate-normalisation` | `False` | Compute the 2b normalisation separately in each region. By default the CR factors are also used in the SR. |

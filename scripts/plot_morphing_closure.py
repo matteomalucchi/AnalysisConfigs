@@ -40,9 +40,8 @@ NUMBER_OF_BINS = 20
 MAX_INTEGER_BINS = 200
 PAD_VALUE = -999
 # Variables containing this string are treated as scores: constant signal binning
-# (with MC), blinding in the SR and s/sqrt(b). The check is done on "<variable>_",
-# so that also the names ending with "_score" match
-SCORE_STRING = "_score_"
+# (with MC), blinding in the SR and s/sqrt(b)
+SCORE_STRING = "score"
 # fraction of the bins of the score (highest values) blinded in the SR (unless --unblind)
 BLINDED_SIGNAL_FRACTION = 0.2
 # chi2 p-value summary plot: threshold line (labels green above, black below)
@@ -263,7 +262,7 @@ def get_cat_columns(sub_key):
 
 def is_score(var):
     # True if the variable is a score (see SCORE_STRING)
-    return SCORE_STRING in f"{var}_"
+    return SCORE_STRING in var
 
 
 def plot_weights(weights_list, suffix, lumi, era_string):
@@ -575,8 +574,9 @@ def plot_single_var_from_columns(
         bins = weighted_quantile(
             col_mc, np.linspace(0, 1, NUMBER_OF_BINS + 1), weights=weights_mc
         )
-        bins[0] = 0.0
-        bins[-1] = 1.0
+        # extend the first and last bin to 0 and 1 (or keep the range if wider)
+        bins[0] = min(bins[0], 0.0)
+        bins[-1] = max(bins[-1], 1.0)
     elif (
         np.issubdtype(col_ref.dtype, np.integer)
         and len(col_ref)
