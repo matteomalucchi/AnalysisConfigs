@@ -49,7 +49,30 @@ all the options and the ONNX models, documented in
 Other yaml options: `redirector`, `merge_threads`, `files_per_step` (files kept in memory while
 merging, default 256), `variations`, `parquet_input`, `parquet_subdir`, `max_parquet_files` and the
 ONNX options `models`, `chunk_size`, `overwrite_columns`, `copy_unprocessed`, `process_output_all`,
-`extra_columns`. Unknown keys are an error.
+`extra_columns`, `derived_columns`. Unknown keys are an error.
+
+### Derived columns
+
+`derived_columns` adds new per-event columns computed from other columns, either saved in the input or
+produced by the `models` of the same run. Each entry is `{new column: {function, inputs}}`.
+`function` is one of the functions defined in `DERIVED_FUNCTIONS` in the script, applied to the
+`inputs` columns in the order they are listed. Available functions:
+
+| `function` | inputs | result |
+| --- | --- | --- |
+| `fraction` | `[a, b]` | `a / (a + b)` (0 where `a + b == 0`), e.g. the pairwise discriminant `P_i / (P_i + P_j)` of a multi-class model |
+
+The derived columns are computed in the order of the config, so one can use the ones before it. They
+accept the same optional `regions`/`datasets`/`exclude_*` selection as the models (all by default),
+and they also work without any model. To add a new function, define it in the script and register it
+in `DERIVED_FUNCTIONS`.
+
+```yaml
+derived_columns:
+  events_SvB_score_ggF_vs_VBF:
+    function: fraction
+    inputs: [events_SvB_score_0, events_SvB_score_1]
+```
 
 ## How it works
 
