@@ -193,7 +193,7 @@ parser.add_argument(
     "region: in each plot, using only the not blinded bins. "
     "region_with_blinded: in each plot, using all the bins (also the blinded 4b events). "
     "cr: inclusively in the CR, and the CR factors are also used in the SR",
-    default="region",
+    default="cr",
 )
 parser.add_argument(
     "--remove-first-bin",
