@@ -178,6 +178,17 @@ parser.add_argument(
     default=None,
 )
 parser.add_argument(
+    "-nm",
+    "--norm-mode",
+    type=str,
+    choices=["region", "region_with_blinded", "cr"],
+    help="Only for plot_morphing_closure.py. How the 2b data is normalised to the 4b data. "
+    "region: in each plot, using only the not blinded bins. "
+    "region_with_blinded: in each plot, using all the bins (also the blinded 4b events). "
+    "cr: inclusively in the CR, and the CR factors are also used in the SR",
+    default="region",
+)
+parser.add_argument(
     "--remove-first-bin",
     action="store_true",
     help="Only for plot_morphing_closure.py. Remove the first bin of the score variables "

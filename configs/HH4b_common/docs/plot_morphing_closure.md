@@ -51,18 +51,28 @@ For each region and each variable:
   missing in the files, it is built from the `postW` one with weight 1;
 - the MC samples, in `overlay` and `stack` mode.
 
-The legend shows the weighted number of events of each histogram after the normalisation. It is
-counted in the bins that are compared, so without the blinded bins and the removed first bin. For
-the data this is the sum of the weights: weight 1 for the 4b and preW data, and the morphing weights
-(`-wc`) for postW. For the MC samples it is the sum of the MC weights.
+The legend shows the weighted number of events of each histogram after the normalisation. This
+is the sum of the weights: weight 1 for the 4b and preW data, the morphing weights (`-wc`) for
+postW, and the MC weights for the MC samples. For the blinded 4b data it shows `(blinded)` instead
+of a number.
 
-Normalisation (`-n`). It is computed separately for every histogram, using only the compared
-bins (blinded bins and the removed first bin excluded), in the same region:
+Normalisation (`-n`):
 
 - `sum_weights`: the 2b `postW` and `preW` histograms are scaled so that their sum of weights
   equals the 4b one;
 - `num_events`: the same, using the number of events;
-- `density`: every histogram is normalised to unit area.
+- `density`: every histogram is normalised to unit area, using the not blinded bins.
+
+Where the `sum_weights`/`num_events` factors are computed (`-nm`, `--norm-mode`):
+
+- `region` (default): separately in each plot, in the same region. Only the compared bins are
+  used: the blinded bins and the removed first bin are excluded;
+- `region_with_blinded`: separately in each plot, in the same region, using all the bins. The
+  4b total includes the blinded events (only the removed first bin is excluded). The normalised
+  2b yield in the legend then equals the total number of 4b events, blinded ones included;
+- `cr`: inclusively on the whole CR categories, using all the events with no binning or first-bin
+  removal. The same factors are used in the CR and in the SR (as in `plot_DNN_score.py`). The SR
+  of each CR is found by replacing `SR` with `CR` in the region name (e.g. `vbf_SR` -> `vbf_CR`).
 
 The MC weights are not normalised to the data. They are rescaled by `lumi / 26.27`: the 2022 postEE
 luminosity is hardcoded, and `lumi` is taken from the data files. The MC always uses the `weight`
@@ -152,6 +162,7 @@ plotted.
 | `-o`, `--output` | `plots_morphing_closure` (`test_morphing_closure` with `--test`) | Output directory. |
 | `--remove-first-bin` | `False` | Remove the first bin of the score variables, from the plots, the normalisation, the $\chi^2$, the pull and the $s/\sqrt{b}$. |
 | `-n`, `--normalisation` | `sum_weights` | `sum_weights`, `num_events` or `density` (see above). |
+| `-nm`, `--norm-mode` | `region` | Where the normalisation is computed: `region` (each plot, not blinded bins), `region_with_blinded` (each plot, all bins including the blinded 4b events) or `cr` (inclusively in the CR, also used in the SR). See above. |
 | `-r`, `--region-suffix` | `""` | Suffix added to the region names (e.g. `-r _VR1` reads `4b_VR1_control_region`, ...). |
 | `-r2`, `--run2` | `False` | Use the Run2 (`DHH` pairing) categories, ending in `Run2`. |
 | `--vbf` | `False` | VBF analysis: plot the `vbf_` and `ggf_` CR and SR separately, and their sum (`CR_MERGED`, `SR_MERGED`). |

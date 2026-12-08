@@ -384,6 +384,39 @@ def get_merged(col_dict, cat):
     return np.concatenate([col_dict[sub_cat] for sub_cat in sub_cats])
 
 
+def clean_weights(weights):
+    # weights used for the normalisation: finite and below --mask-large-weights
+    weights = weights[np.isfinite(weights)]
+    if args.mask_large_weights is not None:
+        weights = weights[weights <= args.mask_large_weights]
+    return weights
+
+
+def get_cr_norm_factors(cats_name, cat_list):
+    # --norm-mode cr: factors to scale the 2b (postW and preW) data to the 4b data,
+    # computed inclusively on the whole categories of the CR (all the events, no
+    # binning) and used also in the SR. Returns {category: factor}
+    cr_name = cats_name.replace("SR", "CR")
+    if cr_name not in cat_dict:
+        print(f"WARNING: no CR found for {cats_name}, using its own categories")
+        cr_name = cats_name
+    cr_cat_list = cat_dict[cr_name]
+    weights = [
+        clean_weights(
+            np.concatenate([cat_col_data[c][WEIGHT_COLUMN] for c in cat.split(MERGE_SEP)])
+        )
+        for cat in cr_cat_list
+    ]
+    if args.normalisation == "num_events":
+        factors = [len(weights[0]) / len(w) for w in weights[1:]]
+    else:
+        factors = [weights[0].sum() / w.sum() for w in weights[1:]]
+    # the categories of this region get the factors of the CR (same position)
+    norm_factors = dict(zip(cat_list[1:], factors))
+    print(f"Normalisation factors of {cats_name} from {cr_name}: {norm_factors}")
+    return norm_factors
+
+
 def find_jagged_collections(columns):
     # Find the jagged collections (usually the jet collections) among the columns
     # of a category. Two formats are supported:
@@ -508,11 +541,13 @@ def plot_single_var_from_columns(
     weight_dict,
     cats_name,
     cat_list,
+    cr_norm_factors,
     dir_cat,
     lumi,
     era_string,
 ):
     # cat_list: [4b, 2b postW, 2b preW, MC samples...] (keys of col_dict)
+    # cr_norm_factors: {category: factor} with --norm-mode cr, else None
     # Returns (var, {category: chi2 results}) with the chi2 of each histogram
     # w.r.t. the reference one
     # skip the MC samples where the variable is missing
@@ -597,38 +632,55 @@ def plot_single_var_from_columns(
     cols_weights = {}
     for i, cat in enumerate(cat_list):
         col, weights = get_col_weights(cat)
+        if i == 0:
+            # 4b data before the blinding (only for --norm-mode region_with_blinded)
+            col_weights_ref_unblinded = (col, weights)
         if i == 0 and blind_value is not None:
             mask_blind = col <= blind_value
             col, weights = col[mask_blind], weights[mask_blind]
         cols_weights[cat] = (col, weights)
 
-    def visible_sum(cat, weighted=True):
-        # (weighted) number of events of a category in the not blinded bins
-        col, weights = cols_weights[cat]
-        counts = np.histogram(col, bins, weights=weights if weighted else None)[0]
-        return counts[visible].sum()
+    # bins used in the normalisation: with --norm-mode region only the not
+    # blinded ones, with region_with_blinded all of them (4b data before the blinding)
+    with_blinded = args.norm_mode == "region_with_blinded"
+    norm_bins = np.ones(len(bins) - 1, bool) if with_blinded else visible
 
-    # normalisation, computed in the not blinded bins:
-    # - sum_weights/num_events: the 2b data is scaled to the 4b data, the MC is not scaled
-    # - density: every histogram is normalised to unit area
+    def norm_sum(cat, weighted=True):
+        # (weighted) number of events of a category in the bins of the normalisation
+        col, weights = cols_weights[cat]
+        if cat == ref_cat and with_blinded:
+            col, weights = col_weights_ref_unblinded
+        counts = np.histogram(col, bins, weights=weights if weighted else None)[0]
+        return counts[norm_bins].sum()
+
+    # normalisation:
+    # - sum_weights/num_events: the 2b data is scaled to the 4b data, the MC is not scaled.
+    #   With --norm-mode region(_with_blinded) the factors are computed in each plot,
+    #   with --norm-mode cr they are computed inclusively in the CR
+    # - density: every histogram is normalised to unit area (in the not blinded bins)
     ref_cat = cat_list[0]
     norm_factors = {}
     for cat in cat_list:
         if args.normalisation == "density":
-            norm_factors[cat] = 1 / visible_sum(cat)
+            col, weights = cols_weights[cat]
+            norm_factors[cat] = 1 / np.histogram(col, bins, weights=weights)[0][visible].sum()
         elif cat == ref_cat or MC_SEP in cat:
             norm_factors[cat] = 1.0
+        elif args.norm_mode == "cr":
+            norm_factors[cat] = cr_norm_factors[cat]
         elif args.normalisation == "sum_weights":
-            norm_factors[cat] = visible_sum(ref_cat) / visible_sum(cat)
+            norm_factors[cat] = norm_sum(ref_cat) / norm_sum(cat)
         elif args.normalisation == "num_events":
-            norm_factors[cat] = visible_sum(ref_cat, False) / visible_sum(cat, False)
+            norm_factors[cat] = norm_sum(ref_cat, False) / norm_sum(cat, False)
         else:
             raise ValueError(
                 f"Unknown normalisation type {args.normalisation}. Use num_events, sum_weights or density"
             )
+    del col_weights_ref_unblinded
 
-    # fill the histograms; the legend shows the weighted number of events
-    # in the not blinded bins (after the normalisation)
+    # fill the histograms; the legend shows the weighted number of events of each
+    # histogram (after the normalisation). The number of the 4b data is not shown
+    # when it is blinded
     histos = {}
     plot_names = {}
     for cat in cat_list:
@@ -637,11 +689,16 @@ def plot_single_var_from_columns(
         histo = Hist.new.Var(bins, name=var, flow=False).Weight()
         histo.fill(col, weight=weights)
         histos[cat] = histo
-        n_events = histo.values()[visible].sum()
+        n_events = histo.values().sum()
         print(
             f"Plotting from columns {var} for {cat} with norm {norm_factors[cat]} and weighted events {n_events}"
         )
-        plot_names[cat] = f"{get_cat_plot_name(cat, cats_name)} ({format_yield(n_events)})"
+        yield_text = (
+            "blinded"
+            if cat == ref_cat and blinded_bins is not None
+            else format_yield(n_events)
+        )
+        plot_names[cat] = f"{get_cat_plot_name(cat, cats_name)} ({yield_text})"
     del cols_weights
 
     # Store into dict expected by HEPPlotter
@@ -1023,6 +1080,11 @@ def main(lumi, era_string):
         if not os.path.exists(dir_cat):
             os.makedirs(dir_cat)
 
+        # --norm-mode cr: normalisation factors computed inclusively in the CR
+        cr_norm_factors = (
+            get_cr_norm_factors(cats_name, cat_list) if args.norm_mode == "cr" else None
+        )
+
         args_list = [
             (
                 var,
@@ -1030,6 +1092,7 @@ def main(lumi, era_string):
                 col_dict[WEIGHT_KEY],
                 cats_name,
                 cat_list,
+                cr_norm_factors,
                 dir_cat,
                 lumi,
                 era_string,
