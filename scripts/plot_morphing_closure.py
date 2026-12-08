@@ -578,7 +578,7 @@ def plot_single_var_from_columns(
     # sr_mc_cat: key of the first MC sample in the SR corresponding to this region,
     #   used to compute the bins of the score variables also in the CR (or None)
     # cr_cat_list: [4b, 2b postW, 2b preW] of the CR corresponding to this region,
-    #   used with --norm-mode cr --remove-first-bin (or None)
+    #   used with --norm-mode cr --remove-first-bins (or None)
     # Returns (var, {category: chi2 results}) with the chi2 of each histogram
     # w.r.t. the reference one
     # skip the MC samples where the variable is missing
@@ -660,12 +660,18 @@ def plot_single_var_from_columns(
         idx_blind = int((len(bins) - 1) * (1 - BLINDED_SIGNAL_FRACTION))
         blind_value = bins[idx_blind]
 
-    # remove the first bin of the score variables (--remove-first-bin): the events
-    # in it are outside the histograms, so they are ignored everywhere
-    if args.remove_first_bin and is_score(var):
-        bins = bins[1:]
+    # remove the first N bins of the score variables (--remove-first-bins N): the
+    # events in them are outside the histograms, so they are ignored everywhere
+    n_remove = args.remove_first_bins if is_score(var) else 0
+    if n_remove > 0:
+        n_keep = (idx_blind if idx_blind is not None else len(bins) - 1) - n_remove
+        if n_keep < 1:
+            raise ValueError(
+                f"--remove-first-bins {n_remove} leaves no (not blinded) bins for {var}"
+            )
+        bins = bins[n_remove:]
         if idx_blind is not None:
-            idx_blind -= 1
+            idx_blind -= n_remove
 
     # bins used in the normalisation, ratio, chi2 and pull (the not blinded ones)
     blinded_bins = (
@@ -710,13 +716,13 @@ def plot_single_var_from_columns(
     # - density: every histogram is normalised to unit area (in the not blinded bins)
     ref_cat = cat_list[0]
 
-    # --norm-mode cr --remove-first-bin: for the score variables the CR factors are
-    # computed with the events above the first bin (score >= bins[0], the bins are
+    # --norm-mode cr --remove-first-bins: for the score variables the CR factors are
+    # computed with the events above the removed bins (score >= bins[0], the bins are
     # the same in the CR and in the SR), and used also in the SR
     cr_cut_factors = None
     if (
         args.norm_mode == "cr"
-        and args.remove_first_bin
+        and n_remove > 0
         and is_score(var)
         and cr_cat_list is not None
         and all(has_cat(cat) for cat in cr_cat_list)

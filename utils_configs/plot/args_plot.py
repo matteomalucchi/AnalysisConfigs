@@ -196,11 +196,11 @@ parser.add_argument(
     default="cr",
 )
 parser.add_argument(
-    "--remove-first-bin",
-    action="store_true",
-    help="Only for plot_morphing_closure.py. Remove the first bin of the score variables "
-    "(from the plots, the normalisation, the chi2, ...)",
-    default=False,
+    "--remove-first-bins",
+    type=int,
+    help="Only for plot_morphing_closure.py. Number of first bins of the score variables "
+    "to remove (from the plots, the normalisation, the chi2, ...). 0 keeps all the bins",
+    default=0,
 )
 parser.add_argument(
     "--unblind",
