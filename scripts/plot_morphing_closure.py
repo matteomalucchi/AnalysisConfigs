@@ -749,7 +749,7 @@ def plot_single_var_from_columns(
         )
         # blinded 4b data: only the not blinded events are counted
         yield_text = format_yield(n_events) + (
-            " - not blinded" if cat == ref_cat and blinded_bins is not None else ""
+            " not blinded" if cat == ref_cat and blinded_bins is not None else ""
         )
         plot_names[cat] = f"{get_cat_plot_name(cat, cats_name)} ({yield_text})"
     del cols_weights
