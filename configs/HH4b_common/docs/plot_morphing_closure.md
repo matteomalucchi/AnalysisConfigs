@@ -79,9 +79,19 @@ Where the `sum_weights`/`num_events` factors are computed (`-nm`, `--norm-mode`)
   first bin, which is poorly sensitive and usually not well modelled, from the normalisation,
   without using the SR data. The other variables keep the inclusive CR factors.
 
-The MC weights are not normalised to the data. They are rescaled by `lumi / 26.27`: the 2022 postEE
-luminosity is hardcoded, and `lumi` is taken from the data files. The MC always uses the `weight`
-column, even if `-wc` is set.
+The MC weights are not normalised to the data. They are already normalised to the luminosity of
+their data-taking period (the `weight` column is divided by the sum of the generator weights when
+it is read). They are then rescaled by (data lumi) / (full lumi of the MC periods):
+
+- the data lumi is taken from the eras of the data files;
+- the MC periods are found from the MC dataset names (`2022_preEE`, `2022_postEE`,
+  `2023_preBPix`, `2023_postBPix`, `2024`; their luminosities are in `MC_PERIOD_LUMI` at the top
+  of the script).
+
+The factor is 1 when the data covers the same periods as the MC (e.g. 2024 data and 2024 MC). It is
+smaller than 1 when the data is only a subset of the eras (e.g. 2022 Era E data with postEE MC).
+If the period of an MC sample is not identified, its weights are not rescaled (with a warning). The
+MC always uses the `weight` column, even if `-wc` is set.
 
 Binning:
 

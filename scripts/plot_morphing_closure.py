@@ -54,8 +54,17 @@ WEIGHT_COLUMN = args.weight_column
 WEIGHT_KEY = WEIGHT_COLUMN.replace("Run2", "")
 # Column used as weight of the MC samples
 MC_WEIGHT_COLUMN = "weight"
-# The MC weights are rescaled by lumi / MC_LUMI_REF (2022 postEE luminosity hardcoded)
-MC_LUMI_REF = 5.79 + 17.6 + 2.88
+# Full luminosity (fb^-1) of the data-taking periods of the MC samples, identified
+# from the dataset names. The MC weights are normalised to the luminosity of their
+# period, so they are rescaled by (data lumi) / (lumi of the MC periods): e.g. if only
+# some eras of a period are used in data
+MC_PERIOD_LUMI = {
+    "2022_preEE": 4.95 + 2.92,
+    "2022_postEE": 5.79 + 17.6 + 2.88,
+    "2023_preBPix": 4.43 + 1.28 + 1.57 + 10.68,
+    "2023_postBPix": 7.83 + 1.67,
+    "2024": 7.26 + 7.98 + 11.42 + 28.04 + 38.07 + 5.49 + 11.56,
+}
 VARIABLES_TEST = ["score", "HH_mass", "HiggsLeading", WEIGHT_COLUMN]
 DEBUG = args.test
 # In test mode (--test) only the first TEST_MAX_EVENTS events of each category are kept,
@@ -212,6 +221,8 @@ for cat in needed_categories:
 ## Load the MC samples: one sample per -im file, read in the 4b categories
 cat_col_mc_list = []
 mc_labels = []
+# lumi of the periods of each MC sample (see MC_PERIOD_LUMI)
+mc_period_lumis = []
 if args.mc_mode != "data":
     if args.mc_labels and len(args.mc_labels) != len(args.input_mc):
         sys.exit("--mc-labels must have one label per -im file")
@@ -219,7 +230,7 @@ if args.mc_mode != "data":
         sub_cat for cat_list in cat_dict.values() for sub_cat in cat_list[0].split(MERGE_SEP)
     }
     for j, inputfile_mc in enumerate(args.input_mc):
-        cat_col_mc, _ = get_columns_from_files(
+        cat_col_mc, datasets_mc = get_columns_from_files(
             [inputfile_mc],
             "nominal",
             lambda x: "prov" not in x and "era" not in x and keep_column(x),
@@ -232,6 +243,20 @@ if args.mc_mode != "data":
             float32=True,
         )
         cat_col_mc_list.append(cat_col_mc)
+        mc_periods = {
+            period
+            for dataset in datasets_mc
+            for period in MC_PERIOD_LUMI
+            if period in dataset
+        }
+        if mc_periods:
+            mc_period_lumis.append(sum(MC_PERIOD_LUMI[period] for period in mc_periods))
+        else:
+            print(
+                f"WARNING: period of the MC datasets {datasets_mc} not identified, the MC weights are not rescaled"
+            )
+            mc_period_lumis.append(None)
+        print(f"MC {inputfile_mc}: periods {mc_periods}, lumi {mc_period_lumis[-1]}")
         if args.mc_labels:
             mc_labels.append(args.mc_labels[j])
         elif "kl-" in os.path.basename(inputfile_mc):
@@ -1058,12 +1083,13 @@ def main(lumi, era_string):
                             missing_vars.add(var_name)
                             break
 
-        # weights of the MC samples, rescaled to the luminosity of the data
+        # weights of the MC samples, rescaled by (data lumi) / (lumi of the MC periods)
         col_dict.setdefault(WEIGHT_KEY, {})
         for key in sub_key_list:
             if MC_SEP in key and key not in col_dict[WEIGHT_KEY]:
+                mc_lumi = mc_period_lumis[int(key.split(MC_SEP)[1])]
                 col_dict[WEIGHT_KEY][key] = get_cat_columns(key)[MC_WEIGHT_COLUMN] * (
-                    float(lumi) / MC_LUMI_REF
+                    float(lumi) / mc_lumi if mc_lumi else 1.0
                 )
 
         # number of objects of each jagged collection (e.g. jets), computed
