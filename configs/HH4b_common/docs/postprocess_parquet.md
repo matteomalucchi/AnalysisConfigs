@@ -9,7 +9,10 @@ PocketCoffea run, without rerunning the workflow. It can:
   events order, so that the merged directory can be used in place of the original one (reading many
   small files from dCache, `/pnfs`, is dominated by the per-file latency);
 - **apply ONNX models** (DNN or SPANet) to the columns (coffea or parquet), e.g. to add the score of a
-  newly trained model to an existing output, optionally merging the result.
+  newly trained model to an existing output, optionally merging the result;
+- **add derived columns** computed from other columns (`derived_columns`) and **define new regions**
+  from the columns (`new_regions`), e.g. one region per class of a multi-class model, optionally
+  writing only the new regions (`only_new_regions`), see [below](#derived-columns-and-new-regions).
 
 ```bash
 # merge only: into <...>/merged_parquet_files next to the parquet directory,
@@ -49,7 +52,66 @@ all the options and the ONNX models, documented in
 Other yaml options: `redirector`, `merge_threads`, `files_per_step` (files kept in memory while
 merging, default 256), `variations`, `parquet_input`, `parquet_subdir`, `max_parquet_files` and the
 ONNX options `models`, `chunk_size`, `overwrite_columns`, `copy_unprocessed`, `process_output_all`,
-`extra_columns`. Unknown keys are an error.
+`extra_columns`, and `derived_columns`, `new_regions`, `only_new_regions`. Unknown keys are an error.
+
+## Derived columns and new regions
+
+The new columns and regions are computed in this order, so each step can use the outputs of the
+previous ones: (1) the scores of the ONNX `models`, (2) the `derived_columns`, in the order of the
+config (one can use the ones defined before it), (3) the `new_regions`. Both use functions predefined
+in the script (`DERIVED_FUNCTIONS` and `REGION_FUNCTIONS`), applied to the `inputs` columns (in this
+order); new functions can be added to these dictionaries.
+
+| Function | Kind | Parameters | Result |
+| --- | --- | --- | --- |
+| `fraction` | derived column | 2 inputs | `a / (a + b)` (0 where `a + b == 0`), e.g. the pairwise discriminant `P_i / (P_i + P_j)` of a multi-class model |
+| `argmax` | new region | any number of inputs, `params: {index: i}` | events where `inputs[i]` is the largest input (ties go to the first), e.g. the events where class `i` of a multi-class model has the highest probability |
+
+Both take the optional selection of the models (`regions`, `datasets`, `exclude_datasets`,
+`exclude_regions`, names or glob patterns, default all). For a new region, these select the
+**source regions** whose events are split. `{region}` in the name of the new region is replaced by
+the name of the source region, and is needed when more than one source region is selected (two
+source regions cannot write to the same new region, and a new region cannot have the name of a region
+of the input). The selected events, with all their columns (the new ones included), are written to
+`<dataset>/<new region>/<variation>` (merged into `merged.parquet` with `--merge`; for the coffea
+columns, as a new category of the `columns` of the coffea files). With `only_new_regions: true`, only
+the new regions are written to the output (the original regions are not copied, even with
+`copy_unprocessed` or `--update-config`; not possible with `--remove-original`). Without it, the
+original regions are written as usual (with the new columns, or all of them with `copy_unprocessed`).
+
+Example: a signal-vs-background multi-class model (class 0 = ggF HH, 1 = VBF HH, 2 = ZZ, 3 = QCD).
+Add the score `P(ggF) / (P(ggF) + P(QCD))`, split the signal region by the most likely class, and
+write only the new regions:
+
+```yaml
+models:
+  - name: SvB
+    model: /work/<user>/models/SvB_multiclass.onnx
+    input_variables: configs.HH4b_common.dnn_input_variables:sig_bkg_dnn_input_variables
+    column_name: events_SvB   # score_index auto: events_SvB_0 ... events_SvB_3
+    regions: ["4b_signal_region"]
+derived_columns:
+  events_SvB_ggF_vs_QCD:
+    function: fraction
+    inputs: [events_SvB_0, events_SvB_3]
+new_regions:
+  "{region}_ggF":
+    function: argmax
+    inputs: [events_SvB_0, events_SvB_1, events_SvB_2, events_SvB_3]
+    params: {index: 0}
+    regions: ["4b_signal_region"]
+  "{region}_ZZ":
+    function: argmax
+    inputs: [events_SvB_0, events_SvB_1, events_SvB_2, events_SvB_3]
+    params: {index: 2}
+    regions: ["4b_signal_region"]
+only_new_regions: true
+```
+
+The output then contains, for each dataset, only `4b_signal_region_ggF/nominal` and
+`4b_signal_region_ZZ/nominal`, with all the columns plus `events_SvB_*` and
+`events_SvB_ggF_vs_QCD`. Each input file is read once and gives one output file per region (only the
+missing ones are produced when a failed run is restarted).
 
 ## How it works
 
