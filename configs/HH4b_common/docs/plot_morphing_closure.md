@@ -67,10 +67,22 @@ Binning:
 
 - 20 bins between the 0.1% and 99.9% quantiles of the 4b data;
 - integer variables get one bin per value if their range is smaller than 200;
-- with MC, the score variables (name containing `score`) use 20 bins with constant signal
-  yield. These bins are computed on the first MC sample, in the same region. The score is then
+- with MC, the score variables use 20 bins with constant signal yield. These bins are computed on the first MC sample, in the same region. The score is then
   also plotted as `<score>_TRANSFORM` (the same bins drawn with equal width) and
   `<score>_UNIFORM` (20 uniform bins between 0 and 1).
+
+Score variables are the variables whose name contains `SCORE_STRING`, a global variable at the top
+of the script (default `_score_`). The check is done on `<variable>_`, so names ending in `_score`
+also match (e.g. `events_sig_bkg_dnn_score`). Only the score variables get:
+
+- the constant signal binning, plus the `_TRANSFORM` and `_UNIFORM` versions (only with MC);
+- the blinding in the SR;
+- the $s/\sqrt{b}$ plots (only in `stack` mode).
+
+Blinding is on by default, as in `plot_DNN_score.py`. In the signal regions, the 4b data in the
+highest 20% of the bins (`BLINDED_SIGNAL_FRACTION`) of the score variables is removed. The blinded
+bins are excluded from the $\chi^2$ (and from its ndof) and are not drawn in the pull. Use
+`--unblind` to disable the blinding.
 
 Additional outputs:
 
@@ -79,7 +91,7 @@ Additional outputs:
   (or `postW + MC` in `stack` mode) and `preW` histograms with respect to the 4b data, for every
   variable (as in `plot_2bMorphedvs4b.py`);
 - `N_<collection>`: the multiplicity of each jagged collection;
-- in `stack` mode, for the score variables: `<score>_sob`, `<score>_sig` and `<score>_bkg`, with
+- in `stack` mode, only for the score variables: `<score>_sob`, `<score>_sig` and `<score>_bkg`, with
   the bin-by-bin $s/\sqrt{b}$, signal (sum of the MC samples) and background (2b morphed data).
   The combined $s/\sqrt{b}$ is shown on the score plot;
 - `event_counts_DATA.txt` and `event_counts_MC<j>.txt`: the number of events and the sum of
@@ -127,7 +139,7 @@ plotted.
 | `-ml`, `--mc-labels` | `None` | Legend labels of the MC samples, one per `-im` file. By default the label is `HH (κλ=<value>)` if the file name contains `kl-<value>`, otherwise the file name. |
 | `-vf`, `--variables-file` | `configs/HH4b_common/dnn_input_variables.py` | Python file with the dictionary of the variables to plot. |
 | `-vd`, `--variables-dict` | `None` | Name of the dictionary in `-vf` with the variables to plot. Default: plot all the variables. |
-| `--blind` | `False` | Blind the 4b data in the highest 20% of the score bins in the SR. |
+| `--unblind` | `False` | Do not blind the score variables. By default the 4b data in the highest 20% of the score bins in the SR is blinded and excluded from the $\chi^2$ and the pull. |
 | `-o`, `--output` | `plots_morphing_closure` (`test_morphing_closure` with `--test`) | Output directory. |
 | `-n`, `--normalisation` | `sum_weights` | `sum_weights`, `num_events` or `density` (see above). |
 | `-sn`, `--separate-normalisation` | `False` | Compute the 2b normalisation separately in each region. By default the CR factors are also used in the SR. |
@@ -168,7 +180,7 @@ python AnalysisConfigs/scripts/plot_morphing_closure.py -i /work/$USER/HH4b/out/
 ```bash
 # Stack the MC signal on the morphed background, blinded score in SR (as plot_DNN_score.py)
 python AnalysisConfigs/scripts/plot_morphing_closure.py -i /work/$USER/HH4b/out_dnn/ -o plots_closure_stack \
-  -mm stack --blind -im /work/$USER/HH4b/out_dnn/output_GluGlutoHHto4B_kl-1p00_kt-1p00_c2-0p00_2022_postEE.coffea \
+  -mm stack -im /work/$USER/HH4b/out_dnn/output_GluGlutoHHto4B_kl-1p00_kt-1p00_c2-0p00_2022_postEE.coffea \
   -ml "HH SM" -vf my_variables.py -vd closure_variables
 ```
 

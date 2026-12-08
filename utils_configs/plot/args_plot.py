@@ -178,9 +178,9 @@ parser.add_argument(
     default=None,
 )
 parser.add_argument(
-    "--blind",
+    "--unblind",
     action="store_true",
-    help="Only for plot_morphing_closure.py. Blind the highest score bins of the 4b data in the SR",
+    help="Only for plot_morphing_closure.py. Do not blind the highest score bins of the 4b data in the SR",
     default=False,
 )
 

@@ -39,7 +39,11 @@ NUMBER_OF_BINS = 20
 # otherwise they are binned like floats (avoids e.g. one bin per event number)
 MAX_INTEGER_BINS = 200
 PAD_VALUE = -999
-# fraction of the bins of the score (highest values) blinded in the SR with --blind
+# Variables containing this string are treated as scores: constant signal binning
+# (with MC), blinding in the SR and s/sqrt(b). The check is done on "<variable>_",
+# so that also the names ending with "_score" match
+SCORE_STRING = "_score_"
+# fraction of the bins of the score (highest values) blinded in the SR (unless --unblind)
 BLINDED_SIGNAL_FRACTION = 0.2
 # chi2 p-value summary plot: threshold line (labels green above, black below)
 # and minimum p-value drawn (smaller values are shown as "<PVALUE_FLOOR")
@@ -255,6 +259,11 @@ def get_cat_columns(sub_key):
         cat, j = sub_key.split(MC_SEP)
         return cat_col_mc_list[int(j)][cat]
     return cat_col_data[sub_key]
+
+
+def is_score(var):
+    # True if the variable is a score (see SCORE_STRING)
+    return SCORE_STRING in f"{var}_"
 
 
 def plot_weights(weights_list, suffix, lumi, era_string):
@@ -561,7 +570,7 @@ def plot_single_var_from_columns(
     col_ref, _ = get_col_weights(cat_list[0])
     if "UNIFORM" in var:
         bins = np.linspace(0, 1, NUMBER_OF_BINS + 1)
-    elif "score" in var and mc_cats:
+    elif is_score(var) and mc_cats:
         col_mc, weights_mc = get_col_weights(mc_cats[0])
         bins = weighted_quantile(
             col_mc, np.linspace(0, 1, NUMBER_OF_BINS + 1), weights=weights_mc
@@ -591,15 +600,19 @@ def plot_single_var_from_columns(
     )
 
     # blind the highest score bins of the 4b data in the SR
+    # (the blinded bins are excluded from the chi2 and the pull)
     blind_value = None
-    if args.blind and "score" in var and "signal" in cat_list[0]:
+    blinded_bins = None
+    if not args.unblind and is_score(var) and "signal" in cat_list[0]:
         np.testing.assert_almost_equal(
             (len(bins) - 1) * BLINDED_SIGNAL_FRACTION % 1,
             0,
             decimal=3,
             err_msg=f"BLINDED_SIGNAL_FRACTION {BLINDED_SIGNAL_FRACTION} cannot divide the bin edges of length {len(bins)-1}",
         )
-        blind_value = bins[int((len(bins) - 1) * (1 - BLINDED_SIGNAL_FRACTION))]
+        idx_blind = int((len(bins) - 1) * (1 - BLINDED_SIGNAL_FRACTION))
+        blind_value = bins[idx_blind]
+        blinded_bins = np.arange(len(bins) - 1) >= idx_blind
 
     # fill the histograms
     histos = {}
@@ -697,14 +710,18 @@ def plot_single_var_from_columns(
             ratio_label="Data/Pred.",
         )
         .set_options(
-            y_log=log_scale, reference_to_den=False, set_ylim_ratio=0.5, pull=True
+            y_log=log_scale,
+            reference_to_den=False,
+            set_ylim_ratio=0.5,
+            pull=True,
+            blinded_bins=blinded_bins,
         )
         .set_data(hist_1d_dict, plot_type="1d")
         .add_chi_square()
     )
 
     # s/sqrt(b) of the score with the MC stacked on the 2b morphed data
-    if stack and "score" in var:
+    if stack and is_score(var):
         sob_string = plot_sob(
             var,
             dir_cat,
@@ -990,9 +1007,11 @@ def main(lumi, era_string):
         # with MC the score is also plotted with the bins of constant signal yield
         # drawn with equal width (TRANSFORM) and with uniform bins (UNIFORM)
         if cat_col_mc_list:
-            vars_to_plot += [f"{v}_TRANSFORM" for v in vars_to_plot if "score" in v]
+            vars_to_plot += [f"{v}_TRANSFORM" for v in vars_to_plot if is_score(v)]
             vars_to_plot += [
-                f"{v}_UNIFORM" for v in vars_to_plot if "score" in v and "TRANSFORM" not in v
+                f"{v}_UNIFORM"
+                for v in vars_to_plot
+                if is_score(v) and not v.endswith("_TRANSFORM")
             ]
 
         dir_cat = f"{outputdir}/{cats_name}_columns"

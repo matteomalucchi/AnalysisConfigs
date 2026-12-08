@@ -111,6 +111,8 @@ class HEPPlotter:
             "legend_pull_loc": "best",
             ## pull plot (1D only, requires a reference histogram)
             "pull": False,
+            ## boolean mask of the blinded bins (1D only): excluded from the chi2 and the pull
+            "blinded_bins": None,
             ## systematic uncertainties (style key "syst_unc")
             "sum_syst_in_quadrature": False,
             ## y lim
@@ -465,6 +467,13 @@ class HEPPlotter:
         den = ref_hist.variances() + (
             hist_1d.variances() if self._chi_square_add_prediction_uncertainty else 0
         )
+        # exclude the blinded bins
+        unblinded = (
+            ~np.asarray(self.blinded_bins, dtype=bool)
+            if self.blinded_bins is not None
+            else np.ones(len(num), dtype=bool)
+        )
+        num, den = num[unblinded], den[unblinded]
 
         chi2_value = np.sum(
             np.divide(
@@ -475,7 +484,7 @@ class HEPPlotter:
             )
         )
 
-        ndof = len(hist_1d.values()) - 1
+        ndof = len(num) - 1
 
         chi2_norm = chi2_value / (ndof if ndof > 0 else 1)
 
@@ -1440,6 +1449,11 @@ class HEPPlotter:
             comparison="pull",
             h1_w2method="sqrt",
         )
+        # the blinded bins are not drawn
+        if self.blinded_bins is not None:
+            blinded = np.asarray(self.blinded_bins, dtype=bool)
+            pull = np.where(blinded, np.nan, pull)
+            pull_err = np.where(blinded, np.nan, pull_err)
 
         histtype_pull = style.get("histtype_pull", "fill")
         kwargs = {}
