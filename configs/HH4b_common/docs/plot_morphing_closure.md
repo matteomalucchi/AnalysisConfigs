@@ -53,8 +53,8 @@ For each region and each variable:
 
 The legend shows the weighted number of events of each histogram after the normalisation. This
 is the sum of the weights: weight 1 for the 4b and preW data, the morphing weights (`-wc`) for
-postW, and the MC weights for the MC samples. For the blinded 4b data it shows `(blinded)` instead
-of a number.
+postW, and the MC weights for the MC samples. For the blinded 4b data it shows only the not blinded
+events, e.g. `4b SR (1,523 - not blinded)`.
 
 Normalisation (`-n`):
 

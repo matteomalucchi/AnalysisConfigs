@@ -679,8 +679,8 @@ def plot_single_var_from_columns(
     del col_weights_ref_unblinded
 
     # fill the histograms; the legend shows the weighted number of events of each
-    # histogram (after the normalisation). The number of the 4b data is not shown
-    # when it is blinded
+    # histogram (after the normalisation). For the blinded 4b data, only the
+    # not blinded events
     histos = {}
     plot_names = {}
     for cat in cat_list:
@@ -693,10 +693,9 @@ def plot_single_var_from_columns(
         print(
             f"Plotting from columns {var} for {cat} with norm {norm_factors[cat]} and weighted events {n_events}"
         )
-        yield_text = (
-            "blinded"
-            if cat == ref_cat and blinded_bins is not None
-            else format_yield(n_events)
+        # blinded 4b data: only the not blinded events are counted
+        yield_text = format_yield(n_events) + (
+            " - not blinded" if cat == ref_cat and blinded_bins is not None else ""
         )
         plot_names[cat] = f"{get_cat_plot_name(cat, cats_name)} ({yield_text})"
     del cols_weights
