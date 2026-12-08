@@ -70,9 +70,14 @@ Where the `sum_weights`/`num_events` factors are computed (`-nm`, `--norm-mode`)
 - `region_with_blinded`: separately in each plot, in the same region, using all the bins. The
   4b total includes the blinded events (only the removed first bin is excluded). The normalised
   2b yield in the legend then equals the total number of 4b events, blinded ones included;
-- `cr`: inclusively on the whole CR categories, using all the events with no binning or first-bin
-  removal. The same factors are used in the CR and in the SR (as in `plot_DNN_score.py`). The SR
-  of each CR is found by replacing `SR` with `CR` in the region name (e.g. `vbf_SR` -> `vbf_CR`).
+- `cr`: inclusively on the whole CR categories, using all the events with no binning. The same
+  factors are used in the CR and in the SR (as in `plot_DNN_score.py`). The CR of each SR is
+  found by replacing `SR` with `CR` in the region name (e.g. `vbf_SR` -> `vbf_CR`). With
+  `--remove-first-bin`, for the score variables the CR factors are computed only with the CR events
+  above the first bin (score >= lower edge of the second bin). The bins of the score are the same
+  in the CR and in the SR (see below), so the same cut is applied in both. This excludes the
+  first bin, which is poorly sensitive and usually not well modelled, from the normalisation,
+  without using the SR data. The other variables keep the inclusive CR factors.
 
 The MC weights are not normalised to the data. They are rescaled by `lumi / 26.27`: the 2022 postEE
 luminosity is hardcoded, and `lumi` is taken from the data files. The MC always uses the `weight`
@@ -84,8 +89,8 @@ Binning:
 - integer variables get one bin per value if their range is smaller than 200;
 - the score variables always use all the events (no quantile range). Without MC they use 20
   uniform bins between 0 and 1 (widened if the 4b score goes beyond this range). With MC they use
-  20 bins with constant signal yield. These bins are computed on the first MC sample, in the same
-  region, and extended to 0 and 1. The score is then also plotted as `<score>_TRANSFORM` (the
+  20 bins with constant signal yield. These bins are computed on the first MC sample in the SR,
+  and the same bins are also used in the corresponding CR. They are extended to 0 and 1. The score is then also plotted as `<score>_TRANSFORM` (the
   same bins drawn with equal width) and `<score>_UNIFORM` (20 uniform bins between 0 and 1). The
   upper edge is moved just above the last value, so that scores equal to 1 are included.
 
@@ -95,9 +100,9 @@ of the script (default `score`). Only the score variables get:
 - the constant signal binning, plus the `_TRANSFORM` and `_UNIFORM` versions (only with MC);
 - the blinding in the SR;
 - the $s/\sqrt{b}$ plots (only with MC);
-- the removal of the first bin with `--remove-first-bin`. The events in the first bin are then
-  ignored everywhere: in the plots, the normalisation, the $\chi^2$, the pull and the
-  $s/\sqrt{b}$.
+- the removal of the first bin with `--remove-first-bin` (the other variables are not affected).
+  The events in the first bin are then ignored everywhere: in the plots, the normalisation (also
+  with `--norm-mode cr`, see above), the $\chi^2$, the pull and the $s/\sqrt{b}$.
 
 Blinding is on by default, as in `plot_DNN_score.py`. In the signal regions, the 4b data in the
 highest 20% of the bins (`BLINDED_SIGNAL_FRACTION`) of the score variables is removed. The blinded
@@ -163,7 +168,7 @@ plotted.
 | `-vd`, `--variables-dict` | `None` | Name of the dictionary in `-vf` with the variables to plot. Default: plot all the variables. |
 | `--unblind` | `False` | Do not blind the score variables. By default the 4b data in the highest 20% of the score bins in the SR is blinded and ignored in the ratio, the $\chi^2$ and the pull. |
 | `-o`, `--output` | `plots_morphing_closure` (`test_morphing_closure` with `--test`) | Output directory. |
-| `--remove-first-bin` | `False` | Remove the first bin of the score variables, from the plots, the normalisation, the $\chi^2$, the pull and the $s/\sqrt{b}$. |
+| `--remove-first-bin` | `False` | Remove the first bin of the score variables only, from the plots, the normalisation, the $\chi^2$, the pull and the $s/\sqrt{b}$. With `--norm-mode cr` the CR factors of the score variables are computed above the first bin (same cut in CR and SR). |
 | `-n`, `--normalisation` | `sum_weights` | `sum_weights`, `num_events` or `density` (see above). |
 | `-nm`, `--norm-mode` | `region` | Where the normalisation is computed: `region` (each plot, not blinded bins), `region_with_blinded` (each plot, all bins including the blinded 4b events) or `cr` (inclusively in the CR, also used in the SR). See above. |
 | `-r`, `--region-suffix` | `""` | Suffix added to the region names (e.g. `-r _VR1` reads `4b_VR1_control_region`, ...). |

@@ -542,12 +542,18 @@ def plot_single_var_from_columns(
     cats_name,
     cat_list,
     cr_norm_factors,
+    sr_mc_cat,
+    cr_cat_list,
     dir_cat,
     lumi,
     era_string,
 ):
     # cat_list: [4b, 2b postW, 2b preW, MC samples...] (keys of col_dict)
     # cr_norm_factors: {category: factor} with --norm-mode cr, else None
+    # sr_mc_cat: key of the first MC sample in the SR corresponding to this region,
+    #   used to compute the bins of the score variables also in the CR (or None)
+    # cr_cat_list: [4b, 2b postW, 2b preW] of the CR corresponding to this region,
+    #   used with --norm-mode cr --remove-first-bin (or None)
     # Returns (var, {category: chi2 results}) with the chi2 of each histogram
     # w.r.t. the reference one
     # skip the MC samples where the variable is missing
@@ -566,13 +572,19 @@ def plot_single_var_from_columns(
             mask &= weights <= args.mask_large_weights
         return col[mask], weights[mask]
 
+    def has_cat(cat):
+        return cat is not None and all(c in col_dict for c in cat.split(MERGE_SEP))
+
     # fix the bins: the score uses bins with constant signal yield (from the
-    # first MC sample) if MC is given; UNIFORM uses 20 bins between 0 and 1
+    # first MC sample in the SR, the same bins are used in the CR) if MC is given;
+    # UNIFORM uses 20 bins between 0 and 1
     col_ref, _ = get_col_weights(cat_list[0])
     if "UNIFORM" in var:
         bins = np.linspace(0, 1, NUMBER_OF_BINS + 1)
     elif is_score(var) and mc_cats:
-        col_mc, weights_mc = get_col_weights(mc_cats[0])
+        col_mc, weights_mc = get_col_weights(
+            sr_mc_cat if has_cat(sr_mc_cat) else mc_cats[0]
+        )
         bins = weighted_quantile(
             col_mc, np.linspace(0, 1, NUMBER_OF_BINS + 1), weights=weights_mc
         )
@@ -672,6 +684,33 @@ def plot_single_var_from_columns(
     #   with --norm-mode cr they are computed inclusively in the CR
     # - density: every histogram is normalised to unit area (in the not blinded bins)
     ref_cat = cat_list[0]
+
+    # --norm-mode cr --remove-first-bin: for the score variables the CR factors are
+    # computed with the events above the first bin (score >= bins[0], the bins are
+    # the same in the CR and in the SR), and used also in the SR
+    cr_cut_factors = None
+    if (
+        args.norm_mode == "cr"
+        and args.remove_first_bin
+        and is_score(var)
+        and cr_cat_list is not None
+        and all(has_cat(cat) for cat in cr_cat_list)
+    ):
+        cr_sums = []
+        for cat in cr_cat_list:
+            col, weights = get_col_weights(cat)
+            above_cut = col >= bins[0]
+            cr_sums.append(
+                above_cut.sum()
+                if args.normalisation == "num_events"
+                else weights[above_cut].sum()
+            )
+        data_cats = [cat for cat in cat_list if MC_SEP not in cat]
+        cr_cut_factors = dict(zip(data_cats[1:], [cr_sums[0] / s for s in cr_sums[1:]]))
+        print(
+            f"Normalisation factors of {var} in {cats_name} from the CR with score >= {bins[0]}: {cr_cut_factors}"
+        )
+
     norm_factors = {}
     for cat in cat_list:
         if args.normalisation == "density":
@@ -680,7 +719,9 @@ def plot_single_var_from_columns(
         elif cat == ref_cat or MC_SEP in cat:
             norm_factors[cat] = 1.0
         elif args.norm_mode == "cr":
-            norm_factors[cat] = cr_norm_factors[cat]
+            norm_factors[cat] = (
+                cr_cut_factors[cat] if cr_cut_factors is not None else cr_norm_factors[cat]
+            )
         elif args.normalisation == "sum_weights":
             norm_factors[cat] = norm_sum(ref_cat) / norm_sum(cat)
         elif args.normalisation == "num_events":
@@ -917,6 +958,10 @@ def main(lumi, era_string):
 
     col_dict = {}
     chi2_dict = {}
+    # first all the regions are read, then they are plotted: the CR needs the
+    # SR (bins of the score) and the SR needs the CR (--norm-mode cr)
+    # {region name: (cat_list, vars_to_plot, dir_cat, cr_norm_factors)}
+    plot_jobs = {}
     for cats_name, cat_list in cat_dict.items():
         print(f"categories being analysed {cats_name}", cat_list)
 
@@ -1096,6 +1141,17 @@ def main(lumi, era_string):
         cr_norm_factors = (
             get_cr_norm_factors(cats_name, cat_list) if args.norm_mode == "cr" else None
         )
+        plot_jobs[cats_name] = (cat_list, vars_to_plot, dir_cat, cr_norm_factors)
+
+    for cats_name, (cat_list, vars_to_plot, dir_cat, cr_norm_factors) in plot_jobs.items():
+        # SR and CR corresponding to this region (the region itself if not found)
+        sr_name = cats_name.replace("CR", "SR")
+        sr_name = sr_name if sr_name in plot_jobs else cats_name
+        cr_name = cats_name.replace("SR", "CR")
+        cr_name = cr_name if cr_name in plot_jobs else cats_name
+        # first MC sample in the SR: its score defines the bins also in the CR
+        sr_mc_cat = mc_key(cat_dict[sr_name][0], 0) if cat_col_mc_list else None
+        cr_cat_list = cat_dict[cr_name]
 
         args_list = [
             (
@@ -1105,6 +1161,8 @@ def main(lumi, era_string):
                 cats_name,
                 cat_list,
                 cr_norm_factors,
+                sr_mc_cat,
+                cr_cat_list,
                 dir_cat,
                 lumi,
                 era_string,
