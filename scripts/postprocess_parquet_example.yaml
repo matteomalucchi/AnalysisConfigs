@@ -147,6 +147,10 @@ process_output_all: false
 #   argmax (params: index): events where inputs[index] is the largest input,
 #          e.g. the events where the class `index` of a multi-class model has
 #          the highest probability (ties go to the first input)
+#   threshold (one input, params: threshold, direction: above (default) or
+#          below): events with input >= threshold (above) or < threshold
+#          (below), so that above/below with the same threshold are
+#          complementary (events with a NaN input are in neither)
 # The source regions are chosen with the same selection as for the models:
 # regions, datasets, exclude_datasets, exclude_regions (default: all).
 # {region} in the name is replaced by the name of the source region, needed
@@ -166,6 +170,11 @@ process_output_all: false
 #     inputs: [events_sig_bkg_dnn_score_new_0, events_sig_bkg_dnn_score_new_1,
 #              events_sig_bkg_dnn_score_new_2]
 #     params: {index: 2}
+#     regions: ["4b_signal_region"]
+#   "{region}_highSvB":
+#     function: threshold
+#     inputs: [events_sig_bkg_dnn_score_new_0]
+#     params: {threshold: 0.8, direction: above}
 #     regions: ["4b_signal_region"]
 # Write only the new regions to the output (not the original regions with the
 # new columns, also with copy_unprocessed or update_config). Not with

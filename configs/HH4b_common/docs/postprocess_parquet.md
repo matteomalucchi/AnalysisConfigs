@@ -88,6 +88,7 @@ the `params` as keyword arguments, and returns the events of the new region. Ava
 | `function` | inputs | `params` | events of the new region |
 | --- | --- | --- | --- |
 | `argmax` | any number | `index: i` | those where `inputs[i]` is the largest input (ties go to the first), e.g. the events where class `i` of a multi-class model has the highest probability |
+| `threshold` | 1 | `threshold: t`, `direction: above` (default) or `below` | those with input `>= t` (`above`) or `< t` (`below`): `above` and `below` with the same `t` split the events in two complementary regions (events with a NaN input are in neither) |
 
 The `regions`/`datasets`/`exclude_*` selection (all by default) chooses the **source regions** whose
 events are split. `{region}` in the name of the new region is replaced by the name of the source
@@ -135,6 +136,20 @@ only_new_regions: true
 
 The output then contains, for each dataset, only `4b_signal_region_ggF/nominal` and
 `4b_signal_region_ZZ/nominal`, with all the columns plus `events_SvB_*` and `events_SvB_ggF_vs_QCD`.
+
+A cut on a column, e.g. high and low score regions:
+
+```yaml
+new_regions:
+  "{region}_highScore":
+    function: threshold
+    inputs: [events_SvB_ggF_vs_QCD]
+    params: {threshold: 0.8, direction: above}   # >= 0.8
+  "{region}_lowScore":
+    function: threshold
+    inputs: [events_SvB_ggF_vs_QCD]
+    params: {threshold: 0.8, direction: below}   # < 0.8
+```
 
 ## How it works
 

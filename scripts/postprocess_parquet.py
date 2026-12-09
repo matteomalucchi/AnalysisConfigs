@@ -96,7 +96,9 @@ New regions (`new_regions` in the yaml config)
             params: {index: 0}
             regions: ["4b_signal_region"]   # source regions (default: all)
     The selected events (with all the columns, the new ones included) are
-    written to <dataset>/<new region>/<variation>. With `only_new_regions:
+    written to <dataset>/<new region>/<variation>. Available functions:
+    argmax (params: index) and threshold (one input, params: threshold,
+    direction: above -> x >= threshold, below -> x < threshold). With `only_new_regions:
     true` only the new regions are written to the output.
 
 The command line arguments override the yaml config. All the options are
@@ -236,12 +238,26 @@ def _argmax(*scores, index):
     return np.argmax(stacked, axis=1) == index
 
 
+def _threshold(x, *, threshold, direction="above"):
+    """Cut on one column: True for the events with x >= threshold (direction
+    above, default) or x < threshold (direction below), so that the two
+    directions with the same threshold split the events in two complementary
+    regions (the events with x NaN are in neither)."""
+    x = np.asarray(x, dtype=np.float64)
+    if direction == "above":
+        return x >= threshold
+    if direction == "below":
+        return x < threshold
+    raise ValueError(f"threshold: direction must be 'above' or 'below', not {direction!r}")
+
+
 # name in the yaml -> function. Each function takes one per-event array per
 # input column (in the order of `inputs`) and the `params` of the yaml as
 # keyword arguments, and returns the per-event boolean mask of the events of
 # the new region.
 REGION_FUNCTIONS = {
     "argmax": _argmax,
+    "threshold": _threshold,
 }
 # placeholder replaced by the name of the source region in the new region name
 REGION_PLACEHOLDER = "{region}"
