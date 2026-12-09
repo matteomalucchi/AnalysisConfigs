@@ -144,6 +144,70 @@ parser.add_argument(
     help="Name of the column used as weight when filling the histograms (default: weight)",
     default="weight",
 )
+parser.add_argument(
+    "-mm",
+    "--mc-mode",
+    type=str,
+    choices=["data", "overlay", "stack"],
+    help="Only for plot_morphing_closure.py. data: plot only data. "
+    "overlay: overlay the MC samples (-im) as lines. "
+    "stack: stack the MC samples on top of the 2b morphed data",
+    default="data",
+)
+parser.add_argument(
+    "-ml",
+    "--mc-labels",
+    type=str,
+    nargs="+",
+    help="Only for plot_morphing_closure.py. Legend labels of the MC samples (one per -im file)",
+    default=None,
+)
+parser.add_argument(
+    "-vf",
+    "--variables-file",
+    type=str,
+    help="Only for plot_morphing_closure.py. Python file with the dictionary of the variables to plot",
+    default="configs/HH4b_common/dnn_input_variables.py",
+)
+parser.add_argument(
+    "-vd",
+    "--variables-dict",
+    type=str,
+    help="Only for plot_morphing_closure.py. Name of the dictionary in --variables-file "
+    "with the variables to plot (default: None, plot all the variables)",
+    default=None,
+)
+parser.add_argument(
+    "--ext-mass-regions",
+    action="store_true",
+    help="Also plot the extended mass regions (ZZ, ZH and HZ windows): "
+    "4b_ZZ_ZH_HZ_control/signal_region vs 2b_ZZ_ZH_HZ_control/signal_region_postW/preW",
+    default=False,
+)
+parser.add_argument(
+    "-nm",
+    "--norm-mode",
+    type=str,
+    choices=["region", "region_with_blinded", "cr"],
+    help="Only for plot_morphing_closure.py. How the 2b data is normalised to the 4b data. "
+    "region: in each plot, using only the not blinded bins. "
+    "region_with_blinded: in each plot, using all the bins (also the blinded 4b events). "
+    "cr: inclusively in the CR, and the CR factors are also used in the SR",
+    default="cr",
+)
+parser.add_argument(
+    "--remove-first-bins",
+    type=int,
+    help="Only for plot_morphing_closure.py. Number of first bins of the score variables "
+    "to remove (from the plots, the normalisation, the chi2, ...). 0 keeps all the bins",
+    default=0,
+)
+parser.add_argument(
+    "--unblind",
+    action="store_true",
+    help="Only for plot_morphing_closure.py. Do not blind the highest score bins of the 4b data in the SR",
+    default=False,
+)
 
 args = parser.parse_args()
 

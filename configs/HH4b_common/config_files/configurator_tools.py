@@ -7,6 +7,7 @@ from pocket_coffea.lib.cut_functions import get_trigger_object_matching
 from utils_configs.quantile_transformer import WeightedQuantileTransformer
 
 import configs.HH4b_common.custom_cuts_common as cuts
+from configs.HH4b_common.approaches import is_second_like, resolve_approach_options
 from configs.HH4b_common.vbf_jet_collections import (
     VBF_BOOSTED_PAIR_COLL,
     VBF_SELECTED_PAIR_COLL,
@@ -364,6 +365,12 @@ def define_single_category(
             cut_list.append(cuts.hh4b_vbf_2_jets(VBF_BOOSTED_PAIR_COLL))
             cut_list.append(cuts.hh4b_boosted_vbf_region)
     # mass cuts
+    # signal region extended to the ZZ, ZH and HZ windows (as in the second approach)
+    elif "ZZ_ZH_HZ" in category_name:
+        if "control" in category_name:
+            cut_list.append(cuts.hh4b_mass_plane_region("control"))
+        if "signal" in category_name:
+            cut_list.append(cuts.hh4b_mass_plane_region("signal"))
     elif "VR1" not in category_name:
         if "control" in category_name:
             if not wide_cr:
@@ -638,7 +645,7 @@ def define_categories(
     categories_dict = {}
     vbf_jet_coll = get_vbf_jet_collection(spanet, run2)
 
-    if approach == "second" and not boosted:
+    if is_second_like(approach) and not boosted:
         categories_dict |= define_second_approach_categories(bkg_morphing_dnn, blind)
         if vbf_analysis:
             categories_dict |= define_second_approach_vbf_categories(
@@ -832,11 +839,13 @@ def define_categories(
 
 def define_preselection(options):
     ## Define the preselection to apply
+    # options implied by the approach (e.g. "synchronization")
+    options = resolve_approach_options(options)
     # jet pt field on which the pt cuts of the resolved preselections are applied
     pt_type = options["preselection_pt_field"]
     no_btag = "no_btag" in options.keys() and options["no_btag"]
-    if options["approach"] == "second":
-        # second approach: its own year-dependent preselection
+    if is_second_like(options["approach"]):
+        # second (and synchronization) approach: its own year-dependent preselection
         preselection = [cuts.hh4b_presel_second_approach(pt_type, no_btag=no_btag)]
     elif no_btag:
         preselection = [cuts.hh4b_presel_nobtag(pt_type)]

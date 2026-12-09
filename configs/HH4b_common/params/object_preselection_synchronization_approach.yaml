@@ -1,0 +1,73 @@
+object_preselection:
+  # Synchronization approach (`approach: "synchronization"`): the second approach
+  # (object_preselection_second_approach.yaml) with the lepton veto agreed in the
+  # synchronization between the first and the second approach (the one of the
+  # first approach, HH(4b) Run 3 WG live document, 12/11).
+  # NOTE: the jet pt cuts are applied on the regressed pt (`preselection_pt_field:
+  # "pt"`, forced by the approach, see configs/HH4b_common/approaches.py).
+  ## Jet selection
+  # Jets considered for the HH reconstruction and the event preselection:
+  # AK4PFPuppi, Tight ID, |eta| < 2.5, pt > 30 GeV (25 GeV in 2023)
+  Jet:
+    pt:
+      default: 30
+      2023_preBPix: 25
+      2023_postBPix: 25
+    eta: 2.5
+    jetId: 2 # 2 tight, 6 tight with lepton veto
+  FatJetLeading:
+    pt: 300
+    eta: 2.4
+    jetId: 2 # 6 with lepveto or 2 w/o lepveto
+    btagPNetBB: -2
+    msd: 50
+    mass_regr_min: 50
+    mass_regr_max: 200
+  FatJetSubLeading:
+    pt: 250
+    eta: 2.4
+    jetId: 2 # 6 with lepveto or 2 w/o lepveto
+    btagPNetBB: -2
+    msd: 50
+    mass_regr_min: 50
+    mass_regr_max: 200
+  
+  ## Lepton selection (event veto)
+  # Synchronization (12/11): lepton veto of the first approach, with
+  # |dz| < dz and |dxy| < dxy
+  # Electrons: pt > 10 GeV, |eta| < 2.5, cut-based loose ID (with isolation),
+  # |dz| < 0.2, |dxy| < 0.1
+  Electron:
+    pt: 10
+    eta: 2.5
+    id:
+      type: cutBased
+      working_point: 2 # cut-based ID RunIII Winter22 (0:fail, 1:veto, 2:loose, 3:medium, 4:tight)
+    dz: 0.2
+    dxy: 0.1
+
+  # Muons: pt > 10 GeV, |eta| < 2.4, loose ID, loose PF isolation (pfIsoId >= 2),
+  # |dz| < 0.5, |dxy| < 0.2
+  Muon:
+    pt: 10
+    eta: 2.4
+    id: looseId
+    iso:
+      type: pfIsoId # 1=PFIsoVeryLoose, 2=PFIsoLoose, 3=PFIsoMedium, 4=PFIsoTight, ...
+      working_point: 2
+    dz: 0.5
+    dxy: 0.2
+
+  ## VBF jet selection
+  # VBF candidates: AK4PFPuppi, Tight ID, pt > 30 GeV, |eta| < 4.7, not passing the
+  # medium b-tag WP of the year's algorithm (PNet 2022-2023, UParT 2024-2025).
+  # The pt > 50 GeV requirement in 2.5 < |eta| < 3.0 is the PocketCoffea pt_cut_HE
+  # jets mitigation (see params/jets_calibration_regression_json.yaml),
+  # applied to every AK4 jet selection.
+  JetVBF:
+    pt: 30
+    eta: 4.7
+    jetId: 2 # 2 tight, 6 tight with lepton veto
+    max_btag_wp: M
+    delta_eta: 3.5
+    mjj: 400

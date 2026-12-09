@@ -45,12 +45,19 @@ from configs.VBF_HH4b.workflow import VBFHH4bProcessor
 BASELINE = False
 VBF_REGIONS = False
 SIGNAL_REGION = False
+# Extend the signal region to the ZZ, ZH and HZ mass windows (the control region is
+# the rest of the mass plane) instead of using the circular HH regions, for the
+# categories of the modes below (e.g. 4b_ZZ_ZH_HZ_signal_region)
+ZZ_ZH_HZ_REGIONS = True
 
 # modes
 SPANET_TRAINING = False
-DATA_SCULPTING = True
-TRAIN_BKG_MORPHING = False
+DATA_SCULPTING = False
+TRAIN_BKG_MORPHING = True
 APPLY_BKG_MORPHING = False
+# Inputs for the signal/background classifier: same categories and columns as
+# TRAIN_BKG_MORPHING, but for the MC samples (official ggF, VBF, ZZ, ZH), not data
+TRAIN_SB_CLASSIFIER = True
 
 
 # year = ["2022_postEE", "2022_preEE", "2023_preBPix", "2023_postBPix", "2024", "2025"]
@@ -186,18 +193,15 @@ sample_groups_years = {
 }
 
 # Groups of samples to process depending on the running mode
-# (same priority as the categories: APPLY_BKG_MORPHING > TRAIN_BKG_MORPHING
-# > SPANET_TRAINING > default)
-if APPLY_BKG_MORPHING:
-    sample_groups = ["data_jme", "data_parkinghh"]
-elif TRAIN_BKG_MORPHING:
-    sample_groups = ["data_jme", "data_parkinghh"]
-elif SPANET_TRAINING:
-    sample_groups = ["spanet_ggF", "official_ggF", "VBF", "ZZ_ZH"]
-elif DATA_SCULPTING:
-    sample_groups = ["data_jme", "data_parkinghh"]
-else:
-    sample_groups = ["official_ggF", "VBF", "ZZ_ZH", "data_jme", "data_parkinghh"]
+sample_groups = []
+if APPLY_BKG_MORPHING or TRAIN_BKG_MORPHING or DATA_SCULPTING:
+    sample_groups += ["data_jme", "data_parkinghh"]
+if TRAIN_SB_CLASSIFIER:
+    sample_groups += ["official_ggF", "VBF", "ZZ_ZH"]
+if SPANET_TRAINING:
+    sample_groups += ["spanet_ggF", "official_ggF", "VBF", "ZZ_ZH"]
+if not sample_groups:
+    sample_groups += ["official_ggF", "VBF", "ZZ_ZH", "data_jme", "data_parkinghh"]
 
 # Keep only the groups available in at least one of the requested years
 sample_list = [
@@ -227,11 +231,14 @@ categories_dict.pop("4b_region", None)
 if BASELINE:
     categories_dict = {"baseline": [passthrough]}
 
+# String in the category names selecting the extended regions
+ext = "ZZ_ZH_HZ_" if ZZ_ZH_HZ_REGIONS else ""
+
 if SPANET_TRAINING or DATA_SCULPTING:
     categories_dict = {}
     categories_dict = define_single_category("4b_region")
     if SIGNAL_REGION:
-        categories_dict |= define_single_category("4b_signal_region")
+        categories_dict |= define_single_category(f"4b_{ext}signal_region")
     if VBF_REGIONS:
         # VBF jets of the SPANet inputs (or the selected pair with a pairing)
         vbf_jet_coll = get_vbf_jet_collection(
@@ -246,25 +253,25 @@ if SPANET_TRAINING or DATA_SCULPTING:
         # )
         if SIGNAL_REGION:
             categories_dict |= define_single_category(
-                "vbf_best_candidates_6_jets_nokincut_4b_signal_region",
+                f"vbf_best_candidates_6_jets_nokincut_4b_{ext}signal_region",
                 vbf_jet_coll=vbf_jet_coll,
             )
             categories_dict |= define_single_category(
-                "vbf_best_candidates_6_jets_4b_signal_region",
+                f"vbf_best_candidates_6_jets_4b_{ext}signal_region",
                 vbf_jet_coll=vbf_jet_coll,
             )
 
-if TRAIN_BKG_MORPHING:
-    categories_dict = define_single_category("4b_control_region")
-    categories_dict |= define_single_category("2b_control_region_preW")
-    categories_dict |= define_single_category("4b_signal_region")
-    categories_dict |= define_single_category("2b_signal_region_preW")
+if TRAIN_BKG_MORPHING or TRAIN_SB_CLASSIFIER:
+    categories_dict = define_single_category(f"4b_{ext}control_region")
+    categories_dict |= define_single_category(f"2b_{ext}control_region_preW")
+    categories_dict |= define_single_category(f"4b_{ext}signal_region")
+    categories_dict |= define_single_category(f"2b_{ext}signal_region_preW")
 
 if APPLY_BKG_MORPHING:
     categories_dict = {}
-    categories_dict |= define_single_category("2b_control_region_postW")
-    categories_dict |= define_single_category("4b_signal_region")
-    categories_dict |= define_single_category("2b_signal_region_postW")
+    categories_dict |= define_single_category(f"2b_{ext}control_region_postW")
+    categories_dict |= define_single_category(f"4b_{ext}signal_region")
+    categories_dict |= define_single_category(f"2b_{ext}signal_region_postW")
 
 column_list = []
 
