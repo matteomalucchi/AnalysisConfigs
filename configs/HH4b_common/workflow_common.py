@@ -10,7 +10,9 @@ from pocket_coffea.lib.jets import merge_regressed_jets
 from pocket_coffea.workflows.base import BaseProcessorABC
 
 from utils_configs.basic_functions import add_fields, compute_fw_momenta
-from utils_configs.custom_cut_functions import custom_jet_selection
+from pocket_coffea.lib.correction_cache import load_correction_set
+from pocket_coffea.lib.jets import compute_jetId
+from utils_configs.custom_cut_functions import custom_jet_selection, get_cut_value
 from utils_configs.dnn_evaluation_functions import (
     get_dnn_prediction,
     get_onnx_prediction,
@@ -213,11 +215,13 @@ class HH4bCommonProcessor(BaseProcessorABC):
         """Regressed jet collection `coll` as passed to merge_regressed_jets.
 
         With `regression_min_pt_raw` set, the regressed pt of the jets with a raw
-        pt (`JetDefault.pt_raw`) not above it is set to -1: merge_regressed_jets
+        pt (`JetDefault.pt_raw`) below it is set to -1: merge_regressed_jets
         treats a pt <= 0 as a failed regression and takes the next collection of
         the chain (the standard jets) for them. In the same way, with
-        `regression_max_abs_eta` set, the jets with |eta| not below it (forward
-        jets) take the standard jets. `self.events[coll]` itself is left
+        `regression_max_abs_eta` set, the jets with |eta| above it (forward
+        jets) take the standard jets. Both boundaries are inclusive (raw pt >=
+        `regression_min_pt_raw`, |eta| <= `regression_max_abs_eta`), as in the
+        Sync-2024 agreement. `self.events[coll]` itself is left
         unchanged (e.g. for `pt_regressed`).
         """
         jets = self.events[coll]
@@ -227,9 +231,9 @@ class HH4bCommonProcessor(BaseProcessorABC):
             return jets
         valid = ak.ones_like(jets.pt, dtype=bool)
         if min_pt_raw is not None:
-            valid = valid & (self.events["JetDefault"].pt_raw > min_pt_raw)
+            valid = valid & (self.events["JetDefault"].pt_raw >= min_pt_raw)
         if max_abs_eta is not None:
-            valid = valid & (abs(self.events["JetDefault"].eta) < max_abs_eta)
+            valid = valid & (abs(self.events["JetDefault"].eta) <= max_abs_eta)
         return ak.with_field(jets, ak.where(valid, jets.pt, -1.0), "pt")
 
     def apply_default_jer_to_regressed_jets(self, jets, variation):
@@ -373,6 +377,17 @@ class HH4bCommonProcessor(BaseProcessorABC):
             self.events.Jet, ak.local_index(self.events.Jet, axis=1), "index"
         )
 
+        # jet veto maps: per-jet and event flags (see `jet_veto_map_mode`)
+        if self.store_jet_veto_map_flags:
+            self.events["Jet"] = ak.with_field(
+                self.events.Jet,
+                self.jets_pass_jet_veto_map(self.events.Jet),
+                "passes_jetvetomap",
+            )
+            self.events["passJetVetoMap"] = ak.all(
+                self.events.Jet.passes_jetvetomap, axis=1
+            )
+
         if (
             self.tight_cuts
             and "pt_tight" in self.params.object_preselection["Jet"].keys()
@@ -396,6 +411,12 @@ class HH4bCommonProcessor(BaseProcessorABC):
         self.events["MuonGood"] = lepton_selection(self.events, "Muon", self.params)
 
         self.select_jets("JetGood", "Jet")
+        if getattr(self, "jet_veto_map_mode", None) == "jet":
+            # jet-level veto: the jets in the vetoed regions are not used
+            # (jet counting, HT, b-tag requirements, Higgs pairing)
+            self.events["JetGood"] = self.events.JetGood[
+                self.events.JetGood.passes_jetvetomap
+            ]
 
         # order jet by btag score
         self.events["JetGood"] = self.events.JetGood[
@@ -951,11 +972,63 @@ class HH4bCommonProcessor(BaseProcessorABC):
 
     def get_jets_for_ht(self):
         """Jets entering HT: the JetGood jets (|eta| < 2.5), in the second
-        approach only the ones with pt > 30 GeV (on `preselection_pt_field`)."""
+        (and synchronization) approach only the ones with pt (on
+        `preselection_pt_field`) above `ht_jet_min_pt` (30 GeV,
+        `SECOND_APPROACH_HT_MIN_PT`, if not given)."""
         jets = self.events.JetGood
         if is_second_like(self.approach):
-            jets = jets[jets[self.preselection_pt_field] > SECOND_APPROACH_HT_MIN_PT]
+            min_pt = getattr(self, "ht_jet_min_pt", None)
+            min_pt = (
+                SECOND_APPROACH_HT_MIN_PT
+                if min_pt is None
+                else get_cut_value(min_pt, self._year)
+            )
+            jets = jets[jets[self.preselection_pt_field] > min_pt]
         return jets
+
+    @property
+    def store_jet_veto_map_flags(self):
+        """Compute the per-jet and event jet veto map flags (any
+        `jet_veto_map_mode`, not with the mixed data)."""
+        return getattr(self, "jet_veto_map_mode", None) is not None and not getattr(
+            self, "mixeddata", False
+        )
+
+    @property
+    def jet_veto_map_pt(self):
+        """Jet pt field on which the jet veto map is evaluated."""
+        return "pt" if getattr(self, "jet_veto_map_regressed_pt", False) else "pt_default"
+
+    def jets_pass_jet_veto_map(self, jets):
+        """Per-jet version of the jet veto map event cut (`get_JetVetoMap_Mask`,
+        on the `jet_veto_map_pt` pt): False for the jets that make the event
+        fail the veto, i.e. the jets with tight lepton veto ID, pt > 15 GeV,
+        |eta| < 5.19, EM fraction < 0.9 inside a vetoed region (JME
+        recommendation)."""
+        # the jet ID is computed as AK4PFPuppi whatever the collection name
+        params = copy.copy(self.params)
+        params.jets_calibration.collection[self._year] = {"AK4PFPuppi": "Jet"}
+        jet_id = compute_jetId(self.events, "Jet", params, self._year)
+        del params
+        considered = (
+            (jet_id >= 6)
+            & (abs(jets.eta) < 5.19)
+            & (jets[self.jet_veto_map_pt] > 15.0)
+            & ((jets.neEmEF + jets.chEmEF) < 0.9)
+        )
+        vetomap = self.params.jet_scale_factors.vetomaps[self._year]
+        corr = load_correction_set(vetomap["file"])[vetomap["name"]]
+        flat = ak.flatten(jets)
+        in_vetoed_region = ak.unflatten(
+            corr.evaluate(
+                "jetvetomap",
+                ak.to_numpy(flat.eta),
+                np.clip(ak.to_numpy(flat.phi), -3.14159, 3.14159),
+            )
+            > 0,
+            ak.num(jets),
+        )
+        return ~(considered & in_vetoed_region)
 
     def get_jets_not_from_idx(self, jet_idx_to_remove_per_event):
         jet_offsets = np.concatenate(

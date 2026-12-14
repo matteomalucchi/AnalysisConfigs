@@ -844,8 +844,18 @@ def define_preselection(options):
     # jet pt field on which the pt cuts of the resolved preselections are applied
     pt_type = options["preselection_pt_field"]
     no_btag = "no_btag" in options.keys() and options["no_btag"]
-    if is_second_like(options["approach"]):
-        # second (and synchronization) approach: its own year-dependent preselection
+    if options["approach"] == "synchronization":
+        # synchronization approach: Sync-2024 selection in 2024-2025, second
+        # approach one in 2022-2023
+        preselection = [
+            cuts.hh4b_presel_synchronization(
+                pt_type,
+                no_btag=no_btag,
+                filter_bits=options.get("trigger_matching_filter_bits"),
+            )
+        ]
+    elif is_second_like(options["approach"]):
+        # second approach: its own year-dependent preselection
         preselection = [cuts.hh4b_presel_second_approach(pt_type, no_btag=no_btag)]
     elif no_btag:
         preselection = [cuts.hh4b_presel_nobtag(pt_type)]
@@ -872,7 +882,13 @@ def define_preselection(options):
     # Add the Jet Veto Map
     # Do this in the preselection to select jets based on
     # corrected pT after the Calibrators have run
-    if not options["boosted_presel"] and not options["mixeddata"]:
+    # (event veto only without `jet_veto_map_mode` or with "event": with "jet" the
+    # vetoed jets are removed from JetGood, with "none" no veto is applied)
+    if (
+        not options["boosted_presel"]
+        and not options["mixeddata"]
+        and options.get("jet_veto_map_mode") in (None, "event")
+    ):
         preselection.append(
             cuts.hh4b_JetVetoMap_regressed
             if options.get("jet_veto_map_regressed_pt", False)

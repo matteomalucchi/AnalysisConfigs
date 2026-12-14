@@ -168,6 +168,46 @@ def hh4b_presel_second_approach(pt_type, no_btag=False):
     )
 
 
+# Resolved preselection of the synchronization approach (`approach:
+# "synchronization"`), chosen per chunk from its year. 2022-2023: the second
+# approach one. 2024-2025 (Sync-2024 agreement), on the JetGood jets (|eta| < 2.5,
+# tight ID, pt > 25 GeV, outside the jet veto map regions with
+# `jet_veto_map_mode: "jet"`):
+#   - no leptons, >= 4 jets with pt > 30 GeV
+#   - the 4 leading-pt jets matched to a jet trigger object (dR < 0.4), with the
+#     `filter_bits` TrigObj bits if given (list of bit numbers, None: no bits)
+#   - >= 2 jets with pt > 25 GeV passing the medium WP of UParT
+#   - HT > 250 GeV, from the jets with pt > 25 GeV
+def hh4b_presel_synchronization(pt_type, no_btag=False, filter_bits=None):
+    second = hh4b_presel_second_approach(pt_type, no_btag=no_btag).params
+    sync_2024 = {
+        "pt_jets": [30, 30, 30, 30],
+        "nbtag": 2,
+        "btag_wp": "M",
+        "btag_min_pt": 25,
+        "ht": {"min": 250, "jet_min_pt": 25},
+        "trigger_matching": {
+            "n_jets": 4,
+            "dr_max": 0.4,
+            "trigobj_id": 1,
+            "filter_bits": list(filter_bits) if filter_bits is not None else None,
+        },
+    }
+    return Cut(
+        name="hh4b_presel_synchronization",
+        params={
+            **second,
+            "presel_by_year": {
+                "2022": second["presel_by_year"]["2022"],
+                "2023": second["presel_by_year"]["2023"],
+                "2024": sync_2024,
+                "2025": sync_2024,
+            },
+        },
+        function=cuts_f.hh4b_presel_second_approach_cuts,
+    )
+
+
 # Second approach regions in the (M_H1, M_H2) plane: the SR is the union of the
 # HH, ZZ, ZH and HZ regions, the CR is the rest of the square
 SECOND_APPROACH_MASS_PLANE = {

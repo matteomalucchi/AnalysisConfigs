@@ -159,6 +159,25 @@ def hh4b_presel_era_dependent_cuts(
     return ak.where(ak.is_none(mask), False, mask)
 
 
+def matched_trigger_objects(
+    jets, trigobjs, dr_max=0.4, trigobj_id=1, filter_bits=None
+):
+    """Per-jet mask: True if a trigger object with `id == trigobj_id` (1: jet)
+    and, if `filter_bits` (list of bit numbers) is given, all these bits set in
+    `filterBits`, is within dR < `dr_max` of the jet."""
+    trigobjs = trigobjs[trigobjs.id == trigobj_id]
+    if filter_bits:
+        bits = 0
+        for bit in filter_bits:
+            bits |= 1 << int(bit)
+        trigobjs = trigobjs[(trigobjs.filterBits & bits) == bits]
+    pairs = ak.cartesian({"jet": jets, "obj": trigobjs}, axis=1, nested=True)
+    deta = pairs["jet"].eta - pairs["obj"].eta
+    dphi = (pairs["jet"].phi - pairs["obj"].phi + np.pi) % (2 * np.pi) - np.pi
+    dr2 = deta**2 + dphi**2
+    return ak.fill_none(ak.any(dr2 < dr_max**2, axis=2), False)
+
+
 def hh4b_presel_second_approach_cuts(
     events, params, year, processor_params, **kwargs
 ):
@@ -174,6 +193,10 @@ def hh4b_presel_second_approach_cuts(
       - if `two_leading_btag` is given, the mean (`op: mean`) or the sum
         (`op: sum`) of the scores of the 2 jets leading in b-tag score above
         `threshold`
+      - if `ht` is given, HT (sum of the pt of the jets with pt > `jet_min_pt`)
+        above `min`
+      - if `trigger_matching` is given, each of the `n_jets` leading-pt jets
+        matched to a trigger object (`matched_trigger_objects`)
     With `params["no_btag"]` the b-tag requirements are dropped.
     """
     presel = params["presel_by_year"][year.split("_")[0]]
@@ -191,6 +214,25 @@ def hh4b_presel_second_approach_cuts(
     mask = ak.ones_like(mask_4jet_nolep_none)
     for i, pt_cut in enumerate(presel["pt_jets"]):
         mask = mask & (jets_pt_order[pt_type][:, i] > pt_cut)
+
+    ht_cut = presel.get("ht")
+    if ht_cut:
+        ht = ak.sum(
+            jets[pt_type][jets[pt_type] > ht_cut["jet_min_pt"]], axis=1
+        )
+        mask = mask & (ht > ht_cut["min"])
+
+    trigger_matching = presel.get("trigger_matching")
+    if trigger_matching:
+        leading = jets_pt_order[:, : trigger_matching["n_jets"]]
+        matched = matched_trigger_objects(
+            leading,
+            events[mask_4jet_nolep_none].TrigObj,
+            dr_max=trigger_matching["dr_max"],
+            trigobj_id=trigger_matching["trigobj_id"],
+            filter_bits=trigger_matching.get("filter_bits"),
+        )
+        mask = mask & ak.all(matched, axis=1)
 
     if not params["no_btag"]:
         threshold = get_btag_working_points(processor_params, year)[presel["btag_wp"]]

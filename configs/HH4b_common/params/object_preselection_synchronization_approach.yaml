@@ -6,13 +6,20 @@ object_preselection:
   # NOTE: the jet pt cuts are applied on the regressed pt (`preselection_pt_field:
   # "pt"`, forced by the approach, see configs/HH4b_common/approaches.py).
   ## Jet selection
-  # Jets considered for the HH reconstruction and the event preselection:
-  # AK4PFPuppi, Tight ID, |eta| < 2.5, pt > 30 GeV (25 GeV in 2023)
+  # Jets considered for the HH reconstruction and the event preselection (JetGood):
+  # AK4PFPuppi, Tight ID, |eta| < 2.5, pt > 30 GeV in 2022, 25 GeV in 2023
+  # (second approach) and in 2024-2025 (Sync-2024: b-tagged jets and HT from the
+  # jets with pt > 25 GeV, HH pairing on the jets with pt > 25 GeV as in the
+  # synchronization proposal of the WG document; >= 4 jets with pt > 30 GeV are
+  # required in the event preselection). With `jet_veto_map_mode: "jet"` (default
+  # of the approach) the jets in the jet veto map regions are removed as well.
   Jet:
     pt:
       default: 30
       2023_preBPix: 25
       2023_postBPix: 25
+      "2024": 25
+      "2025": 25
     eta: 2.5
     jetId: 2 # 2 tight, 6 tight with lepton veto
   FatJetLeading:

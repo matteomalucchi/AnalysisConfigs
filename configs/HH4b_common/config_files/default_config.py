@@ -152,6 +152,22 @@ default_config_options_dict = {
     # pt where the pt regression is applied (see `approach`), instead of the
     # standard JEC pt (`pt_default`, default).
     "jet_veto_map_regressed_pt": False,
+    # How the jet veto maps are applied:
+    #   None    : as before, the event veto `hh4b_JetVetoMap` in the preselection
+    #   "event" : the same event veto; the per-jet flag `Jet.passes_jetvetomap`
+    #             and the event flag `passJetVetoMap` are also stored
+    #   "jet"   : no event veto: the jets in the vetoed regions (per-jet flag
+    #             False) are removed from JetGood, i.e. from the jet counting,
+    #             the HT, the b-tag requirements and the Higgs pairing; the flags
+    #             are stored
+    #   "none"  : no veto, the flags are stored
+    # The "synchronization" approach sets it to "jet" if not given.
+    "jet_veto_map_mode": None,
+    # Synchronization approach: TrigObj filter bits required in the trigger
+    # object matching of the 4 leading-pt jets (2024-2025). None: any jet trigger
+    # object (TrigObj.id == 1) within dR < 0.4; a list of bit numbers: the
+    # trigger object must also have all these bits set in `filterBits`.
+    "trigger_matching_filter_bits": None,
 
     # ------------------------------------------------------------------
     # TRIGGER SCALE FACTORS (see configs/HH4b_common/docs/trigger_scale_factors.md)
@@ -303,6 +319,10 @@ default_config_options_dict = {
     # the pT regression without neutrinos (`JetPtRegressed`, falling back to the
     # standard JEC jets) instead of the standard JEC jets.
     "regression_low_btag_no_neutrino": False,
+    # pt threshold of the jets entering HT in the second/synchronization
+    # approach, as a number or per year as {"default": ..., <year>: ...}.
+    # None: 30 GeV (`SECOND_APPROACH_HT_MIN_PT`).
+    "ht_jet_min_pt": None,
   
     # ------------------------------------------------------------------
     # MODEL INPUTS AND PADDING
