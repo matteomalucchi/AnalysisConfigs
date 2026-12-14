@@ -1,4 +1,3 @@
-import copy
 
 import awkward as ak
 import numpy as np
@@ -6,7 +5,6 @@ from pocket_coffea.lib.correction_cache import load_correction_set
 from omegaconf import OmegaConf
 from pocket_coffea.lib.jets import (
     abs_eta_in_regions,
-    compute_jetId,
     get_jets_mitigation,
     get_jer_correction_set,
     get_jersmear_SFunc,
@@ -24,12 +22,9 @@ class SyncHH4bProcessor(VBFHH4bProcessor):
 
     With the `jet_veto_map_regressed_pt` option the jet veto map variables use
     the pt of the Jet collection (the regressed pt where the regression is
-    applied) instead of the standard JEC pt (`pt_default`)."""
-
-    @property
-    def jet_veto_map_pt(self):
-        """Jet pt field on which the jet veto map is evaluated."""
-        return "pt" if getattr(self, "jet_veto_map_regressed_pt", False) else "pt_default"
+    applied) instead of the standard JEC pt (`pt_default`). The per-jet flag
+    comes from `HH4bCommonProcessor.jets_pass_jet_veto_map` (PocketCoffea
+    `jet_veto_map_mask`)."""
 
     def apply_object_preselection(self, variation):
         if self._isMC:
@@ -150,36 +145,6 @@ class SyncHH4bProcessor(VBFHH4bProcessor):
     def process_extra_after_presel(self, variation):
         super().process_extra_after_presel(variation=variation)
         self.define_synchronization_variables()
-
-    def jets_pass_jet_veto_map(self, jets):
-        """Per-jet version of the jet veto map event cut
-        (`get_JetVetoMap_Mask`, on the `jet_veto_map_pt` pt): False for the
-        jets that make the event fail the veto, i.e. the jets with tight lepton
-        veto ID, pt > 15 GeV, EM fraction < 0.9 inside a vetoed region."""
-        # the jet ID is computed as AK4PFPuppi whatever the collection name
-        params = copy.copy(self.params)
-        params.jets_calibration.collection[self._year] = {"AK4PFPuppi": "Jet"}
-        jet_id = compute_jetId(self.events, "Jet", params, self._year)
-        del params
-        considered = (
-            (jet_id >= 6)
-            & (abs(jets.eta) < 5.19)
-            & (jets[self.jet_veto_map_pt] > 15.0)
-            & ((jets.neEmEF + jets.chEmEF) < 0.9)
-        )
-        vetomap = self.params.jet_scale_factors.vetomaps[self._year]
-        corr = load_correction_set(vetomap["file"])[vetomap["name"]]
-        flat = ak.flatten(jets)
-        in_vetoed_region = ak.unflatten(
-            corr.evaluate(
-                "jetvetomap",
-                ak.to_numpy(flat.eta),
-                np.clip(ak.to_numpy(flat.phi), -3.14159, 3.14159),
-            )
-            > 0,
-            ak.num(jets),
-        )
-        return ~(considered & in_vetoed_region)
 
     def define_synchronization_variables(self):
         """Variables of the synchronization tree: `JetSync` (`JetSync` object

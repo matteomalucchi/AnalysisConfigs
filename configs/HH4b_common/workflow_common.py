@@ -6,12 +6,10 @@ import awkward as ak
 import numpy as np
 import vector
 from pocket_coffea.lib.deltaR_matching import object_matching
-from pocket_coffea.lib.jets import merge_regressed_jets
+from pocket_coffea.lib.jets import jet_veto_map_mask, merge_regressed_jets
 from pocket_coffea.workflows.base import BaseProcessorABC
 
 from utils_configs.basic_functions import add_fields, compute_fw_momenta
-from pocket_coffea.lib.correction_cache import load_correction_set
-from pocket_coffea.lib.jets import compute_jetId
 from utils_configs.custom_cut_functions import custom_jet_selection, get_cut_value
 from utils_configs.dnn_evaluation_functions import (
     get_dnn_prediction,
@@ -1000,35 +998,18 @@ class HH4bCommonProcessor(BaseProcessorABC):
         return "pt" if getattr(self, "jet_veto_map_regressed_pt", False) else "pt_default"
 
     def jets_pass_jet_veto_map(self, jets):
-        """Per-jet version of the jet veto map event cut (`get_JetVetoMap_Mask`,
-        on the `jet_veto_map_pt` pt): False for the jets that make the event
-        fail the veto, i.e. the jets with tight lepton veto ID, pt > 15 GeV,
-        |eta| < 5.19, EM fraction < 0.9 inside a vetoed region (JME
-        recommendation)."""
-        # the jet ID is computed as AK4PFPuppi whatever the collection name
-        params = copy.copy(self.params)
-        params.jets_calibration.collection[self._year] = {"AK4PFPuppi": "Jet"}
-        jet_id = compute_jetId(self.events, "Jet", params, self._year)
-        del params
-        considered = (
-            (jet_id >= 6)
-            & (abs(jets.eta) < 5.19)
-            & (jets[self.jet_veto_map_pt] > 15.0)
-            & ((jets.neEmEF + jets.chEmEF) < 0.9)
+        """Per-jet jet veto map flag (PocketCoffea `jet_veto_map_mask`, on the
+        `jet_veto_map_pt` pt): False for the jets that make the event fail the
+        veto, i.e. the jets with tight lepton veto ID, pt > 15 GeV, |eta| < 5.19,
+        EM fraction < 0.9 inside a vetoed region (JME recommendation). `jets`
+        must be the `Jet` collection of the events."""
+        return jet_veto_map_mask(
+            self.events,
+            self._year,
+            self.params,
+            jet_collection="Jet",
+            pt_field=self.jet_veto_map_pt,
         )
-        vetomap = self.params.jet_scale_factors.vetomaps[self._year]
-        corr = load_correction_set(vetomap["file"])[vetomap["name"]]
-        flat = ak.flatten(jets)
-        in_vetoed_region = ak.unflatten(
-            corr.evaluate(
-                "jetvetomap",
-                ak.to_numpy(flat.eta),
-                np.clip(ak.to_numpy(flat.phi), -3.14159, 3.14159),
-            )
-            > 0,
-            ak.num(jets),
-        )
-        return ~(considered & in_vetoed_region)
 
     def get_jets_not_from_idx(self, jet_idx_to_remove_per_event):
         jet_offsets = np.concatenate(
