@@ -48,7 +48,7 @@ SIGNAL_REGION = False
 # Extend the signal region to the ZZ, ZH and HZ mass windows (the control region is
 # the rest of the mass plane) instead of using the circular HH regions, for the
 # categories of the modes below (e.g. 4b_ZZ_ZH_HZ_signal_region)
-ZZ_ZH_HZ_REGIONS = True
+ZZ_ZH_HZ_REGIONS = False
 
 # modes
 SPANET_TRAINING = False
@@ -56,7 +56,8 @@ DATA_SCULPTING = False
 TRAIN_BKG_MORPHING = True
 APPLY_BKG_MORPHING = False
 # Inputs for the signal/background classifier: same categories and columns as
-# TRAIN_BKG_MORPHING, but for the MC samples (official ggF, VBF, ZZ, ZH), not data
+# TRAIN_BKG_MORPHING, but for the MC samples (official ggF and VBF), not data.
+# The ZZ and ZH samples are added only with ZZ_ZH_HZ_REGIONS = True
 TRAIN_SB_CLASSIFIER = True
 
 
@@ -197,7 +198,9 @@ sample_groups = []
 if APPLY_BKG_MORPHING or TRAIN_BKG_MORPHING or DATA_SCULPTING:
     sample_groups += ["data_jme", "data_parkinghh"]
 if TRAIN_SB_CLASSIFIER:
-    sample_groups += ["official_ggF", "VBF", "ZZ_ZH"]
+    sample_groups += ["official_ggF", "VBF"] + (
+        ["ZZ_ZH"] if ZZ_ZH_HZ_REGIONS else []
+    )
 if SPANET_TRAINING:
     sample_groups += ["spanet_ggF", "official_ggF", "VBF", "ZZ_ZH"]
 if not sample_groups:

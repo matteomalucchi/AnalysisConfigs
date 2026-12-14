@@ -249,6 +249,9 @@ default_config_options_dict = {
     "max_num_jets_good": 5,
     # Number of jets given to the SPANet pairing model; the true pairing is
     # also truncated to this number when computing the pairing efficiency.
+    # None keeps all the jets of each sequential input (inputs of different
+    # sizes, e.g. 4 Higgs + 5 VBF jets); the true pairing is then truncated to
+    # the size of the first input.
     "max_num_jets_higgs_pairing": 5,
     # Number of jets given to a standalone ggF/VBF discriminator model.
     # None means "use all the jets of the input collection".

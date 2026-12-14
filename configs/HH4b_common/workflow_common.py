@@ -1463,9 +1463,17 @@ class HH4bCommonProcessor(BaseProcessorABC):
             # Masking and calculating efficiency
             # Need to sort the double pairs in innermost dimension for easier evaluation
             pairing_predictions = ak.sort(ak.Array(pairing_predictions), axis=-1)
-            # keep up to 5 jets
+            # keep only the jets given to the pairing model. With
+            # `max_num_jets_higgs_pairing` = None, these are all the jets of the
+            # first sequential input (the Higgs jets for a model with separate
+            # Higgs and VBF inputs)
+            max_num_jets_pairing = self.max_num_jets_higgs_pairing
+            if max_num_jets_pairing is None:
+                max_num_jets_pairing = get_sequential_collection_sizes(
+                    self.events, self.spanet_input_name, None
+                )[0][1]
             pairing_true = ak.where(
-                pairing_true < self.max_num_jets_higgs_pairing,
+                pairing_true < max_num_jets_pairing,
                 pairing_true,
                 -1,
             )
@@ -1528,9 +1536,21 @@ class HH4bCommonProcessor(BaseProcessorABC):
         # Not needed anymore
         del model_session_spanet, input_name_spanet, output_name_spanet
 
-        jet_coll_pairing = [
-            x[0] for x in self.spanet_input_name["sequential"].values()
-        ][0]
+        sequential_collections = get_sequential_collection_sizes(
+            self.events, self.spanet_input_name, self.max_num_jets_higgs_pairing
+        )
+        if len(sequential_collections) == 1:
+            jet_coll_pairing = sequential_collections[0][0]
+        else:
+            # Model with several sequential inputs (e.g. the Higgs jets
+            # `JetGoodProvHiggsPadded` and the VBF candidates
+            # `JetGoodVBFMergedProvVBFPadded`): the assignment indices run over
+            # the concatenation of the inputs, so the resonances are built out
+            # of the same concatenation (Higgs jets first, VBF jets after)
+            jet_coll_pairing = "JetSPANetSequentialPadded"
+            self.events[jet_coll_pairing] = self.concatenate_sequential_collections(
+                sequential_collections
+            )
 
         # if an event has less than 6 jets, than remove the vbf prob matrix
         cleaned_assignment_prob = clean_assignment_prob(
@@ -1590,6 +1610,37 @@ class HH4bCommonProcessor(BaseProcessorABC):
 
         return self._vbf_discriminator_output
 
+    def concatenate_sequential_collections(self, collection_sizes):
+        """
+        Concatenate the sequential input collections of a SPANet model, each
+        padded (with None) to the size it is fed with, in the order of
+        `collection_sizes` (as given by `get_sequential_collection_sizes`).
+
+        The assignment indices predicted by SPANet run over this
+        concatenation. Only the fields common to all the collections are kept,
+        since concatenating records with different fields gives a UnionArray.
+        """
+        padded_collections = [
+            add_fields(
+                ak.pad_none(self.events[collection], size, axis=1, clip=True), "all"
+            )
+            for collection, size in collection_sizes
+        ]
+        common_fields = [
+            field
+            for field in padded_collections[0].fields
+            if all(field in coll.fields for coll in padded_collections)
+        ]
+        return ak.zip(
+            {
+                field: ak.concatenate(
+                    [coll[field] for coll in padded_collections], axis=1
+                )
+                for field in common_fields
+            },
+            with_name="PtEtaPhiMLorentzVector",
+        )
+
     def eval_vbf_pairing(self):
         """
         Get the VBF jet pair from the SPANet model saved in `vbf_discriminator`,
@@ -1621,29 +1672,12 @@ class HH4bCommonProcessor(BaseProcessorABC):
         # the assignment indices run over the concatenation of all the
         # sequential inputs of the model, in the order and with the padding
         # they are fed with (e.g. 4 Higgs jets followed by 5 VBF candidates)
-        padded_collections = [
-            add_fields(
-                ak.pad_none(self.events[collection], size, axis=1, clip=True), "all"
-            )
-            for collection, size in get_sequential_collection_sizes(
+        jet_collection = self.concatenate_sequential_collections(
+            get_sequential_collection_sizes(
                 self.events,
                 self.vbf_discriminator_input_variables,
                 self.max_num_jets_vbf_discriminator,
             )
-        ]
-        common_fields = [
-            field
-            for field in padded_collections[0].fields
-            if all(field in coll.fields for coll in padded_collections)
-        ]
-        jet_collection = ak.zip(
-            {
-                field: ak.concatenate(
-                    [coll[field] for coll in padded_collections], axis=1
-                )
-                for field in common_fields
-            },
-            with_name="PtEtaPhiMLorentzVector",
         )
 
         # the prediction is kept also for the events with less than two VBF

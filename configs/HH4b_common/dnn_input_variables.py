@@ -784,6 +784,30 @@ pairing_spanet_vbf_ggf_btagWP5 = OrderedDict(
     }
 )
 
+# SPANet doing both the Higgs and the VBF pairing, with separate inputs for the
+# Higgs candidates (the 4 jets leading in b-tag score) and for the VBF
+# candidates (VBF pair followed by the additional VBF jets), no b-tag and no
+# jet mass. Event file:
+# HH4b_SPANet/event_files/HH4b/vbf_ggf/hh4b_vbf_ggf_pairing_allKlambda_higgs_vbf_pairing_JetHiggsSeparate_NoBtag.yaml
+# (e.g. the 11_08_05 model). Use it with `max_num_jets_higgs_pairing` = None,
+# so that each collection keeps its own size (4 Higgs + 5 VBF jets).
+pairing_spanet_vbf_JetHiggsSeparate_nobtag = OrderedDict(
+    {
+        "sequential": {
+            # JetHiggs
+            "jethiggs_log_pt": ["JetGoodProvHiggsPadded", "pt", "log_norm"],
+            "jethiggs_eta": ["JetGoodProvHiggsPadded", "eta", "norm"],
+            "jethiggs_phi": ["JetGoodProvHiggsPadded", "phi", "norm"],
+            # JetVBF
+            "jetvbf_log_pt": ["JetGoodVBFMergedProvVBFPadded", "pt", "log_norm"],
+            "jetvbf_eta": ["JetGoodVBFMergedProvVBFPadded", "eta", "norm"],
+            "jetvbf_phi": ["JetGoodVBFMergedProvVBFPadded", "phi", "norm"],
+            },
+        "global": {
+            }
+    }
+)
+
 sig_bkg_dnn_input_variables_spanet = OrderedDict(
     {
         "sequential": {
