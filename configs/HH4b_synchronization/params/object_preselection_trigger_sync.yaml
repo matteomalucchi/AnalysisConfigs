@@ -1,0 +1,19 @@
+# Jet collections saved by HH4b_trigger_synchronization.py, on top of
+# configs/HH4b_common/params/object_preselection_synchronization_approach.yaml
+# (which defines the JetGood, lepton and VBF selections under study).
+object_preselection:
+  # AK4 jets saved in the tree: Tight ID, |eta| < 4.7, pt > 15 GeV
+  JetSync:
+    pt: 15
+    eta: 4.7
+    jetId: 2
+  # same as JetSync, without pt threshold
+  JetSyncNoPt:
+    pt: 0
+    eta: 4.7
+    jetId: 2
+  # jets of the (loose) event preselection: >= 4 of them
+  JetCuts:
+    pt: 0
+    eta: 2.5
+    jetId: 2

@@ -12,6 +12,11 @@ approach of HIG-24-010, D_HH pairing, no models).
 | `params/object_preselection_synchronization.yaml` | Object preselection: `Jet` (`JetGood`, pt > 15 GeV), `JetVBF` (no pt threshold), `JetCuts` (preselection jets), `JetSync` and `JetSyncNoPt` (saved jets, with and without pt > 15 GeV). |
 | `params/jets_calibration_regression_json_synchronization.yaml` | Jet calibration. |
 | `datasets/signal_ggF_HH4b_synchronization.json` | Synchronization sample. |
+| `HH4b_trigger_synchronization.py` | Configuration of the trigger synchronization (see below). |
+| `workflow_trigger.py` | `TriggerSyncHH4bProcessor`: `SyncHH4bProcessor` plus the trigger scale factor, the trigger object matching and the preselection flags. |
+| `params/object_preselection_trigger_sync.yaml` | `JetCuts`, `JetSync` and `JetSyncNoPt` of the trigger synchronization, on top of the object preselection of `approach: "synchronization"`. |
+| `params/trigger_scale_factors_2024.yaml` | 2024 trigger scale factor: correctionlib file and observable of each filter. |
+| `datasets/signal_ggF_HH4b_trigger_synchronization.json` | Sample of the trigger synchronization. |
 
 **JER of 2023 postBPix for 2024.** `jets_calibration.jer_override` in
 `params/jets_calibration_regression_json_synchronization.yaml` gives, per year and
@@ -39,4 +44,31 @@ run directly:
 pocket-coffea run --cfg configs/HH4b_synchronization/HH4b_synchronization.py \
     --custom-run-options params/t3_run_options_xxsmall.yaml \
     -o <output_dir> --test
+```
+
+## Trigger scale factor and trigger object matching
+
+`HH4b_trigger_synchronization.py` uses the object selections of
+`approach: "synchronization"` and only requires >= 4 `JetCuts` jets. Everything else
+is saved, not cut on:
+
+- `pass_*`: decision of each preselection (lepton veto, `hh4b_presel_second_approach`
+  with and without the b-tag requirement, jet veto map, trigger object matching);
+- `trgSF_{central,up,down}`: trigger scale factor; `trgSF_<filter>` and
+  `trgVar_<filter>`: scale factor and observable of each filter;
+- `trig_matched` (`JetGood`, `JetSync`, `JetSyncNoPt`): jet within DeltaR < 0.5 of a jet
+  trigger object; `trig_matched_<filter>`: of one passing that filter
+  (`TRIGGER_FILTER_BITS` in `workflow_trigger.py`);
+- `TrigObjJet`: the jet trigger objects; `weight_single_*`: the single weights.
+
+```bash
+# 1. convert the 2024 efficiencies (only once)
+python scripts/convert_trigger_sf_to_correctionlib.py \
+    -i /pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/trgSFs_2022_to_2025/2024 \
+    -y 2024 --era inclusive --filters PFHT250 QuadPFJet25 PNet2BTagMean0p55 \
+    -o /work/mmalucch/HH4b/synchronization/ggF/trigger_sf_2024/trigger_sf_2024.json.gz \
+    --dump-params configs/HH4b_synchronization/params/trigger_scale_factors_2024.yaml
+# 2. run (about 1 minute)
+pocket-coffea run --cfg configs/HH4b_synchronization/HH4b_trigger_synchronization.py \
+    -o /work/mmalucch/HH4b/synchronization/ggF/<output_dir> --test
 ```

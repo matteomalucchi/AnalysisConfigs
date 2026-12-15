@@ -91,6 +91,11 @@ FILTER_VARIABLE_RULES = [
         lambda match: {"name": "alljet_ht", "collection": "Jet"},
     ),
     (
+        # 2024-2025 naming of the 4-jet filter, e.g. QuadPFJet25
+        re.compile(r"^Quad(PF)?Jet\d+$"),
+        lambda match: {"name": "jet_pt", "collection": "JetGood", "index": 4},
+    ),
+    (
         re.compile(r"^(?P<index>\d+)\D+Pt\d+$"),
         lambda match: {
             "name": "jet_pt",
