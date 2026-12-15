@@ -95,7 +95,7 @@ these differences:
 | Electrons (veto) | pt > 15 GeV, `mvaIso_WP90`, `pfRelIso03_all` < 0.15, \|dz\| < 0.1 (0.2), \|dxy\| < 0.05 (0.1) in barrel (endcap) | pt > 10 GeV, \|η\| < 2.5, cut-based loose ID (with isolation), \|dz\| < 0.2, \|dxy\| < 0.1 |
 | Muons (veto) | pt > 10 GeV, `looseId`, `pfRelIso04_all` < 0.15, \|dz\| < 0.1 (0.2), \|dxy\| < 0.05 (0.1) in barrel (endcap) | pt > 10 GeV, \|η\| < 2.4, `looseId`, loose PF isolation (`pfIsoId` ≥ 2), \|dz\| < 0.5, \|dxy\| < 0.2 |
 | pT regression | +neutrino regression for the jets passing the loose WP (any η, any raw pt), standard JEC for the others | only for jets with \|η\| ≤ 2.5 (`regression_max_abs_eta`) and raw pt ≥ 15 GeV (`regression_min_pt_raw`): +neutrino regression above the loose WP, regression without neutrinos below it (`regression_low_btag_no_neutrino`); standard JEC for the other jets |
-| JER of the regressed jets | their own | the JER factor of the standard JEC jet (`regressed_jets_default_jer`) |
+| JER of the regressed jets | their own (unless `regressed_jets_default_jer`) | their own, derived on the regressed pt, i.e. after the regression (`regressed_jets_default_jer: False`, Sync-2024) |
 | Preselection pt | `preselection_pt_field` of the config | regressed pt (`preselection_pt_field: "pt"`) |
 | Jet veto map | event veto on `pt_default` (unless `jet_veto_map_regressed_pt`) | on the regressed pt; `jet_veto_map_mode` (default `"jet"`): `"jet"` removes the vetoed jets from `JetGood` without event veto, `"event"` vetoes the events, `"none"` applies no veto. The per-jet `Jet.passes_jetvetomap` (PocketCoffea `jet_veto_map_mask`) and event `passJetVetoMap` flags are always computed |
 | Event preselection 2022-2023 | `hh4b_presel_second_approach` | the same |

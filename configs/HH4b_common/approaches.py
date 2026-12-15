@@ -32,10 +32,9 @@ SYNCHRONIZATION_APPROACH_OPTIONS = {
     # central jets failing the loose b-tag WP take the regression without
     # neutrinos (the ones passing it the +neutrino regression)
     "regression_low_btag_no_neutrino": True,
-    # JER: the factor of the standard JEC jet, applied on top of the regressed jet
-    # (NOTE: the Sync-2024 agreement derives the JER factor after the regression,
-    # i.e. False here; not changed yet)
-    "regressed_jets_default_jer": True,
+    # JER: each regressed jet collection is smeared with its own JER factor,
+    # derived on the regressed pt, i.e. after the regression (Sync-2024 agreement)
+    "regressed_jets_default_jer": False,
     # pt cuts of the preselection (JetGood, 4 jets, b-jets, HT) on the regressed pt
     "preselection_pt_field": "pt",
     # jet veto map on the regressed pt ("corrected pt")
