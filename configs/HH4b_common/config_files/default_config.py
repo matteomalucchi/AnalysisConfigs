@@ -157,9 +157,10 @@ default_config_options_dict = {
     #   "event" : the same event veto; the per-jet flag `Jet.passes_jetvetomap`
     #             and the event flag `passJetVetoMap` are also stored
     #   "jet"   : no event veto: the jets in the vetoed regions (per-jet flag
-    #             False) are removed from JetGood, i.e. from the jet counting,
-    #             the HT, the b-tag requirements and the Higgs pairing; the flags
-    #             are stored
+    #             False) are removed from the Jet collection itself, before any
+    #             jet selection, so they enter nowhere (JetGood, VBF candidates,
+    #             HT, b-tag requirements, Higgs pairing, ...); the flags are
+    #             stored
     #   "none"  : no veto, the flags are stored
     # The "synchronization" approach sets it to "jet" if not given.
     "jet_veto_map_mode": None,

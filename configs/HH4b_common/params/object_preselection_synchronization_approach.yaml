@@ -12,7 +12,9 @@ object_preselection:
   # jets with pt > 25 GeV, HH pairing on the jets with pt > 25 GeV as in the
   # synchronization proposal of the WG document; >= 4 jets with pt > 30 GeV are
   # required in the event preselection). With `jet_veto_map_mode: "jet"` (default
-  # of the approach) the jets in the jet veto map regions are removed as well.
+  # of the approach) the jets in the jet veto map regions are removed from the Jet
+  # collection before any selection, so from this and every other jet collection
+  # (e.g. JetVBF) as well.
   Jet:
     pt:
       default: 30

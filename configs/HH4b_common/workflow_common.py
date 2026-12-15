@@ -364,6 +364,27 @@ class HH4bCommonProcessor(BaseProcessorABC):
             "pt_raw_res",
         )
 
+        # jet veto maps: per-jet and event flags (see `jet_veto_map_mode`)
+        if self.store_jet_veto_map_flags:
+            passes = self.jets_pass_jet_veto_map(self.events.Jet)
+            self.events["Jet"] = ak.with_field(
+                self.events.Jet, passes, "passes_jetvetomap"
+            )
+            self.events["passJetVetoMap"] = ak.all(passes, axis=1)
+            if self.jet_veto_map_mode == "jet":
+                # jet-level veto: the jets in the vetoed regions are removed from
+                # every jet collection (JetGood, VBF candidates, HT, pairing, ...),
+                # before the `index` of the jets is defined. The per-type
+                # collections are filtered too, to stay aligned with Jet.
+                for coll in (
+                    "Jet",
+                    "JetDefault",
+                    "JetPtRegressed",
+                    "JetPtRegressedPlusNeutrino",
+                ):
+                    if coll in self.events.fields:
+                        self.events[coll] = self.events[coll][passes]
+
         if self.add_jet_spanet:
             # reorder the jets by pt regressed
             self.events["Jet"] = self.events["Jet"][
@@ -374,17 +395,6 @@ class HH4bCommonProcessor(BaseProcessorABC):
         self.events["Jet"] = ak.with_field(
             self.events.Jet, ak.local_index(self.events.Jet, axis=1), "index"
         )
-
-        # jet veto maps: per-jet and event flags (see `jet_veto_map_mode`)
-        if self.store_jet_veto_map_flags:
-            self.events["Jet"] = ak.with_field(
-                self.events.Jet,
-                self.jets_pass_jet_veto_map(self.events.Jet),
-                "passes_jetvetomap",
-            )
-            self.events["passJetVetoMap"] = ak.all(
-                self.events.Jet.passes_jetvetomap, axis=1
-            )
 
         if (
             self.tight_cuts
@@ -409,12 +419,6 @@ class HH4bCommonProcessor(BaseProcessorABC):
         self.events["MuonGood"] = lepton_selection(self.events, "Muon", self.params)
 
         self.select_jets("JetGood", "Jet")
-        if getattr(self, "jet_veto_map_mode", None) == "jet":
-            # jet-level veto: the jets in the vetoed regions are not used
-            # (jet counting, HT, b-tag requirements, Higgs pairing)
-            self.events["JetGood"] = self.events.JetGood[
-                self.events.JetGood.passes_jetvetomap
-            ]
 
         # order jet by btag score
         self.events["JetGood"] = self.events.JetGood[
