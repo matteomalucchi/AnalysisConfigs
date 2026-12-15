@@ -67,6 +67,19 @@ default_config_options_dict = {
     #               L1 seeds from the skim, and, without SPANet, takes the D_HH pairing (`run2`)
     #               with the HH-frame pt tie-break and the leading-pt /
     #               opposite-eta VBF pair
+    #   "synchronization" : the "second" approach with the selections agreed in
+    #               the synchronization between the first and the second
+    #               approach (HH(4b) Run 3 WG live document, mostly 2024): the
+    #               lepton veto of the first approach
+    #               (`params/object_preselection_synchronization_approach.yaml`)
+    #               and the options of `SYNCHRONIZATION_APPROACH_OPTIONS` in
+    #               `configs/HH4b_common/approaches.py`, which are forced (they
+    #               override the values given here or in the config file):
+    #               pt regression only for central (|eta| < 2.5) jets with raw
+    #               pt > 15 GeV, +neutrino regression above the loose b-tag WP
+    #               and regression without neutrinos below it, JER factor
+    #               derived after the regression (own JER of the regressed jets),
+    #               preselection pt cuts and jet veto map on the regressed pt
     #   "boosted" : skip the resolved jet-pt handling and the b-tag WP
     #               definition (used for the boosted analysis)
     "approach": "first",
@@ -139,6 +152,23 @@ default_config_options_dict = {
     # pt where the pt regression is applied (see `approach`), instead of the
     # standard JEC pt (`pt_default`, default).
     "jet_veto_map_regressed_pt": False,
+    # How the jet veto maps are applied:
+    #   None    : as before, the event veto `hh4b_JetVetoMap` in the preselection
+    #   "event" : the same event veto; the per-jet flag `Jet.passes_jetvetomap`
+    #             and the event flag `passJetVetoMap` are also stored
+    #   "jet"   : no event veto: the jets in the vetoed regions (per-jet flag
+    #             False) are rejected by every jet selection (`select_jets`), so
+    #             they enter no jet collection (JetGood, VBF candidates, HT,
+    #             b-tag requirements, Higgs pairing, ...); they stay in Jet with
+    #             their index and the flags are stored
+    #   "none"  : no veto, the flags are stored
+    # The "synchronization" approach sets it to "jet" if not given.
+    "jet_veto_map_mode": None,
+    # Synchronization approach: TrigObj filter bits required in the trigger
+    # object matching of the 4 leading-pt jets (2024-2025). None: any jet trigger
+    # object (TrigObj.id == 1) within dR < 0.4; a list of bit numbers: the
+    # trigger object must also have all these bits set in `filterBits`.
+    "trigger_matching_filter_bits": None,
 
     # ------------------------------------------------------------------
     # TRIGGER SCALE FACTORS (see configs/HH4b_common/docs/trigger_scale_factors.md)
@@ -236,6 +266,9 @@ default_config_options_dict = {
     "max_num_jets_good": 5,
     # Number of jets given to the SPANet pairing model; the true pairing is
     # also truncated to this number when computing the pairing efficiency.
+    # None keeps all the jets of each sequential input (inputs of different
+    # sizes, e.g. 4 Higgs + 5 VBF jets); the true pairing is then truncated to
+    # the size of the first input.
     "max_num_jets_higgs_pairing": 5,
     # Number of jets given to a standalone ggF/VBF discriminator model.
     # None means "use all the jets of the input collection".
@@ -279,6 +312,18 @@ default_config_options_dict = {
     # regression, pt <= 0), so `merge_regressed_jets` takes the standard JEC
     # jets for them. None applies the regression to every jet.
     "regression_min_pt_raw": None,
+    # Apply the pT regression only to the jets with |eta| (of `JetDefault`)
+    # below this value, e.g. 2.5; the others take the standard JEC jets, as for
+    # `regression_min_pt_raw`. None applies the regression at any |eta|.
+    "regression_max_abs_eta": None,
+    # Second/synchronization approach: the jets failing the loose b-tag WP take
+    # the pT regression without neutrinos (`JetPtRegressed`, falling back to the
+    # standard JEC jets) instead of the standard JEC jets.
+    "regression_low_btag_no_neutrino": False,
+    # pt threshold of the jets entering HT in the second/synchronization
+    # approach, as a number or per year as {"default": ..., <year>: ...}.
+    # None: 30 GeV (`SECOND_APPROACH_HT_MIN_PT`).
+    "ht_jet_min_pt": None,
   
     # ------------------------------------------------------------------
     # MODEL INPUTS AND PADDING

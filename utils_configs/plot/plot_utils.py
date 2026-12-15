@@ -51,6 +51,80 @@ def print_event_counts(cat_col_dict, sample_label, outputdir, weight_column="wei
     print(f"Event counts saved in {out_file}")
 
 
+def get_morphing_closure_categories(args, merge_sep="+"):
+    """Categories plotted by scripts/plot_morphing_closure.py.
+
+    Returns {region name: [4b category, 2b postW category, 2b preW category]}.
+    The first category is the 4b data, used as reference in the ratio
+    (and as category of the MC samples). Merged categories are named
+    "<cat_1><merge_sep><cat_2>" and are the sum of the sub-categories.
+    Only one of --run2, --boosted, --vbf, --mixed is used, in this order.
+    With --ext-mass-regions the ZZ/ZH/HZ regions are added (if the postW
+    categories are missing, they are built from the preW ones).
+    """
+    r = args.region_suffix
+    cat_dict = {}
+    if args.run2:
+        for region, name in [("CR", "control_region"), ("SR", "signal_region")]:
+            cat_dict[f"{region}{r}Run2"] = [
+                f"4b{r}_{name}Run2",
+                f"2b{r}_{name}_postWRun2",
+                f"2b{r}_{name}_preWRun2",
+            ]
+    elif args.boosted:
+        cat_dict = {
+            f"CR{r}": [
+                "boosted_vbf_incl_qcd_B_region",
+                "boosted_vbf_incl_qcd_A_region_postW",
+                "boosted_vbf_incl_qcd_A_region",
+            ],
+            f"SR{r}": [
+                "boosted_vbf_incl_signal_region",
+                "boosted_vbf_incl_qcd_C_region_postW",
+                "boosted_vbf_incl_qcd_C_region",
+            ],
+        }
+    elif args.vbf:
+        # vbf_ and ggf_ regions, plus their sum ("MERGED")
+        for prefix in ["vbf", "ggf"]:
+            for region, name in [("CR", "control_region"), ("SR", "signal_region")]:
+                cat_dict[f"{prefix}_{region}{r}"] = [
+                    f"{prefix}_4b{r}_{name}",
+                    f"{prefix}_2b{r}_{name}_postW",
+                    f"{prefix}_2b{r}_{name}_preW",
+                ]
+        for region in ["CR", "SR"]:
+            cat_dict[f"{region}{r}_MERGED"] = [
+                merge_sep.join(cats)
+                for cats in zip(
+                    cat_dict[f"vbf_{region}{r}"], cat_dict[f"ggf_{region}{r}"]
+                )
+            ]
+    elif args.mixed:
+        for region, name in [("CR", "control_region"), ("SR", "signal_region")]:
+            cat_dict[f"{region}{r}"] = [
+                f"4b{r}_{name}",
+                f"4b{r}_{name}_postW",
+                f"4b{r}_{name}_preW",
+            ]
+    else:
+        for region, name in [("CR", "control_region"), ("SR", "signal_region")]:
+            cat_dict[f"{region}{r}"] = [
+                f"4b{r}_{name}",
+                f"2b{r}_{name}_postW",
+                f"2b{r}_{name}_preW",
+            ]
+    if args.ext_mass_regions:
+        # extended mass regions (ZZ, ZH and HZ windows), added to the ones above
+        for region, name in [("CR", "control_region"), ("SR", "signal_region")]:
+            cat_dict[f"{region}_ZZ_ZH_HZ{r}"] = [
+                f"4b{r}_ZZ_ZH_HZ_{name}",
+                f"2b{r}_ZZ_ZH_HZ_{name}_postW",
+                f"2b{r}_ZZ_ZH_HZ_{name}_preW",
+            ]
+    return cat_dict
+
+
 # TODO: add a function to plot the columns names
 def plot_columns_names():
     return

@@ -2,6 +2,7 @@ import awkward as ak
 import copy
 
 from utils_configs.basic_functions import add_fields
+from configs.HH4b_common.approaches import is_second_like
 from configs.HH4b_common.workflow_common import HH4bCommonProcessor
 from utils_configs.reconstruct_resonances import (
     reconstruct_resonances_from_idx,
@@ -135,7 +136,7 @@ class VBFHH4bProcessor(HH4bCommonProcessor):
                     self.events["JetGoodFromHiggsOrdered"],
                 ) = run2_matching_algorithm(
                     self.events["JetGoodHiggs"],
-                    pt_in_hh_frame=self.approach == "second",
+                    pt_in_hh_frame=is_second_like(self.approach),
                 )
 
             # Define mjj, delta eta and centrality of leading mjj vbf jet candidates

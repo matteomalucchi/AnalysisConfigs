@@ -72,12 +72,13 @@ score variables use 20 bins with constant signal yield (computed on the MC signa
 | `-i`, `--input-data` | *required* | Coffea files of the data, or a directory: in this case all the `.coffea` files in it whose name contains `DATA` or `Mixed` are used. |
 | `-im`, `--input-mc` | `None` | MC signal coffea files (or a directory: all the `.coffea` files without `DATA` in the data directory). Used for the constant-signal binning of the score and for `--comparison`. |
 | `-o`, `--output` | `plots_2bVS4b` (`test_2bVS4b` with `--test`) | Output directory (the suffix `_<normalisation>` is appended). |
-| `-n`, `--normalisation` | `sum_weights` | `sum_weights`: scale the 2b histograms to the sum of weights of the 4b one. `num_events`: scale them to the number of 4b events. `density`: normalise all histograms to unit area. |
+| `-n`, `--normalisation` | `sum_weights` | `sum_weights`: scale the 2b histograms to the sum of weights of the 4b one. `num_events`: scale them to the number of 4b events. `density`: normalise all histograms to unit area. The normalisation is computed separately in each plot, with the events inside the histogram bins (the ones that are plotted and compared). |
 | `-r`, `--region-suffix` | `""` | Suffix added to the region names (e.g. `-r _VR1` reads `4b_VR1_control_region`, ...). |
 | `-r2`, `--run2` | `False` | Use the Run2 (`DHH` pairing) categories, ending in `Run2`. |
 | `--vbf` | `False` | VBF analysis: plot the `vbf_` and `ggf_` CR and SR separately, and their sum (`CR_MERGED`, `SR_MERGED`). |
 | `--boosted` | `False` | Boosted analysis: plot the boosted ABCD regions (`boosted_vbf_incl_*`). |
 | `--mixed` | `False` | Mixed datasets: compare `4b_*_region` with `4b_*_region_postW/preW` from the `Mixed` files. |
+| `--ext-mass-regions` | `False` | Also plot the extended mass regions (ZZ, ZH and HZ windows), `CR_ZZ_ZH_HZ` and `SR_ZZ_ZH_HZ`: `4b_ZZ_ZH_HZ_<control/signal>_region` vs `2b_ZZ_ZH_HZ_<control/signal>_region_postW/preW`, in addition to the regions of the selected mode. If the `postW` categories are missing, they are built from the `preW` ones with the `-wc` weights. |
 | `-s`, `--spread` | `False` | Plot only the `SPREAD` regions: the score of the 2b morphed data with the mean weight per event compared with each k-fold weight (needs the `events_bkg_morphing_spread_dnn_weights` column), with the median and the 16%/84% quantiles of the k-folds in the ratio. Available in the default and `--run2` modes. |
 | `-c`, `--comparison` | `False` | Add the `DATAMC` regions comparing the 2b morphed data and 4b data with the MC signal in SR (needs `-im`). |
 | `-om`, `--onnx-model` | `""` | Path to an ONNX model of the signal/background DNN: the score `events_sig_bkg_dnn_score` is recomputed from the saved columns and plotted. |

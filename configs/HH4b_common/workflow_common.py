@@ -6,11 +6,11 @@ import awkward as ak
 import numpy as np
 import vector
 from pocket_coffea.lib.deltaR_matching import object_matching
-from pocket_coffea.lib.jets import merge_regressed_jets
+from pocket_coffea.lib.jets import jet_veto_map_mask, merge_regressed_jets
 from pocket_coffea.workflows.base import BaseProcessorABC
 
 from utils_configs.basic_functions import add_fields, compute_fw_momenta
-from utils_configs.custom_cut_functions import custom_jet_selection
+from utils_configs.custom_cut_functions import custom_jet_selection, get_cut_value
 from utils_configs.dnn_evaluation_functions import (
     get_dnn_prediction,
     get_onnx_prediction,
@@ -42,6 +42,7 @@ from utils_configs.spanet_evaluation_functions import (
     get_best_pairings,
 )
 
+from .approaches import is_second_like, resolve_approach_options
 from .custom_object_preselection_common import lepton_selection
 from .vbf_jet_collections import VBF_SELECTED_PAIR_COLL, applies_pairing
 
@@ -126,7 +127,8 @@ class HH4bCommonProcessor(BaseProcessorABC):
     def __init__(self, cfg) -> None:
         super().__init__(cfg=cfg)
 
-        for key, value in self.workflow_options.items():
+        # options implied by the approach (e.g. "synchronization")
+        for key, value in resolve_approach_options(self.workflow_options).items():
             setattr(self, key, value)
 
         # cached model outputs, so that a model is evaluated only once per chunk
@@ -211,20 +213,26 @@ class HH4bCommonProcessor(BaseProcessorABC):
         """Regressed jet collection `coll` as passed to merge_regressed_jets.
 
         With `regression_min_pt_raw` set, the regressed pt of the jets with a raw
-        pt (`JetDefault.pt_raw`) not above it is set to -1: merge_regressed_jets
+        pt (`JetDefault.pt_raw`) below it is set to -1: merge_regressed_jets
         treats a pt <= 0 as a failed regression and takes the next collection of
-        the chain (the standard jets) for them. `self.events[coll]` itself is
-        left unchanged (e.g. for `pt_regressed`).
+        the chain (the standard jets) for them. In the same way, with
+        `regression_max_abs_eta` set, the jets with |eta| above it (forward
+        jets) take the standard jets. Both boundaries are inclusive (raw pt >=
+        `regression_min_pt_raw`, |eta| <= `regression_max_abs_eta`), as in the
+        Sync-2024 agreement. `self.events[coll]` itself is left
+        unchanged (e.g. for `pt_regressed`).
         """
         jets = self.events[coll]
         min_pt_raw = getattr(self, "regression_min_pt_raw", None)
-        if min_pt_raw is None:
+        max_abs_eta = getattr(self, "regression_max_abs_eta", None)
+        if min_pt_raw is None and max_abs_eta is None:
             return jets
-        return ak.with_field(
-            jets,
-            ak.where(self.events["JetDefault"].pt_raw > min_pt_raw, jets.pt, -1.0),
-            "pt",
-        )
+        valid = ak.ones_like(jets.pt, dtype=bool)
+        if min_pt_raw is not None:
+            valid = valid & (self.events["JetDefault"].pt_raw >= min_pt_raw)
+        if max_abs_eta is not None:
+            valid = valid & (abs(self.events["JetDefault"].eta) <= max_abs_eta)
+        return ak.with_field(jets, ak.where(valid, jets.pt, -1.0), "pt")
 
     def apply_default_jer_to_regressed_jets(self, jets, variation):
         """Replace the JER smearing of the regressed `jets` with the one of the
@@ -303,22 +311,35 @@ class HH4bCommonProcessor(BaseProcessorABC):
                         self.events["JetDefault"],
                     ],
                 )
-        elif self.approach == "second":
-            # as "first", but high b-tag jets (loose WP) always use the regression
+        elif is_second_like(self.approach):
+            # high b-tag jets (loose WP): +neutrino regression; the others the
+            # standard JEC, or, with `regression_low_btag_no_neutrino`
+            # ("synchronization" approach), the regression without neutrinos.
+            # Jets without a valid regression take the standard JEC.
+            jets_low_btag = [self.events["JetDefault"]]
+            if getattr(self, "regression_low_btag_no_neutrino", False):
+                if "JetPtRegressed" not in self.events.fields:
+                    raise ValueError(
+                        "regression_low_btag_no_neutrino needs the 'JetPtRegressed' "
+                        "collection: make sure the jet calibration of the year "
+                        "regresses the pt into it."
+                    )
+                jets_low_btag = [
+                    self.regressed_jets_for_merging("JetPtRegressed")
+                ] + jets_low_btag
             self.events["Jet"] = merge_regressed_jets(
                 jets_high_btag=[
                     self.regressed_jets_for_merging("JetPtRegressedPlusNeutrino"),
                     self.events["JetDefault"],
                 ],
-                jets_low_btag=[
-                    self.events["JetDefault"],
-                ],
+                jets_low_btag=jets_low_btag,
                 params=self.params,
                 year=self._year,
             )
         else:
             raise ValueError(
-                f"Approach {self.approach} not known. Choose either 'first' or 'second' according to HIG24-010"
+                f"Approach {self.approach} not known. Choose 'first', 'second', "
+                "'synchronization' or 'boosted'."
             )
 
         # save also the different pt definitions for bookkeeping
@@ -342,6 +363,17 @@ class HH4bCommonProcessor(BaseProcessorABC):
             ],
             "pt_raw_res",
         )
+
+        # jet veto maps: per-jet and event flags (see `jet_veto_map_mode`)
+        if self.store_jet_veto_map_flags:
+            passes = self.jets_pass_jet_veto_map(self.events.Jet)
+            self.events["Jet"] = ak.with_field(
+                self.events.Jet, passes, "passes_jetvetomap"
+            )
+            self.events["passJetVetoMap"] = ak.all(passes, axis=1)
+            # with `jet_veto_map_mode: "jet"` the vetoed jets stay in Jet (with
+            # their NanoAOD index and passes_jetvetomap = False) and are removed
+            # by every jet selection (`select_jets`)
 
         if self.add_jet_spanet:
             # reorder the jets by pt regressed
@@ -932,11 +964,46 @@ class HH4bCommonProcessor(BaseProcessorABC):
 
     def get_jets_for_ht(self):
         """Jets entering HT: the JetGood jets (|eta| < 2.5), in the second
-        approach only the ones with pt > 30 GeV (on `preselection_pt_field`)."""
+        (and synchronization) approach only the ones with pt (on
+        `preselection_pt_field`) above `ht_jet_min_pt` (30 GeV,
+        `SECOND_APPROACH_HT_MIN_PT`, if not given)."""
         jets = self.events.JetGood
-        if self.approach == "second":
-            jets = jets[jets[self.preselection_pt_field] > SECOND_APPROACH_HT_MIN_PT]
+        if is_second_like(self.approach):
+            min_pt = getattr(self, "ht_jet_min_pt", None)
+            min_pt = (
+                SECOND_APPROACH_HT_MIN_PT
+                if min_pt is None
+                else get_cut_value(min_pt, self._year)
+            )
+            jets = jets[jets[self.preselection_pt_field] > min_pt]
         return jets
+
+    @property
+    def store_jet_veto_map_flags(self):
+        """Compute the per-jet and event jet veto map flags (any
+        `jet_veto_map_mode`, not with the mixed data)."""
+        return getattr(self, "jet_veto_map_mode", None) is not None and not getattr(
+            self, "mixeddata", False
+        )
+
+    @property
+    def jet_veto_map_pt(self):
+        """Jet pt field on which the jet veto map is evaluated."""
+        return "pt" if getattr(self, "jet_veto_map_regressed_pt", False) else "pt_default"
+
+    def jets_pass_jet_veto_map(self, jets):
+        """Per-jet jet veto map flag (PocketCoffea `jet_veto_map_mask`, on the
+        `jet_veto_map_pt` pt): False for the jets that make the event fail the
+        veto, i.e. the jets with tight lepton veto ID, pt > 15 GeV, |eta| < 5.19,
+        EM fraction < 0.9 inside a vetoed region (JME recommendation). `jets`
+        must be the `Jet` collection of the events."""
+        return jet_veto_map_mask(
+            self.events,
+            self._year,
+            self.params,
+            jet_collection="Jet",
+            pt_field=self.jet_veto_map_pt,
+        )
 
     def get_jets_not_from_idx(self, jet_idx_to_remove_per_event):
         jet_offsets = np.concatenate(
@@ -987,6 +1054,11 @@ class HH4bCommonProcessor(BaseProcessorABC):
 
         `order_by` sorts the jets by that field in decreasing order and
         `add_all_fields` turns them into a four-vector keeping every field.
+
+        With `jet_veto_map_mode: "jet"` the jets in the jet veto map regions
+        (`passes_jetvetomap` False, computed once per event on Jet) are rejected
+        too, so they enter no selected jet collection (JetGood, VBF candidates,
+        JetNotFromHiggs, ...).
         """
         # Cut on the pt field chosen with `preselection_pt_field`
         self.events[name], _ = custom_jet_selection(
@@ -998,6 +1070,15 @@ class HH4bCommonProcessor(BaseProcessorABC):
             pt_type=self.preselection_pt_field,
             pt_cut_name=self.pt_cut_name,
         )
+
+        if getattr(self, "jet_veto_map_mode", None) == "jet" and self.store_jet_veto_map_flags:
+            if "passes_jetvetomap" not in self.events[name].fields:
+                raise ValueError(
+                    f"jet_veto_map_mode 'jet': the jets of '{from_collection}' have no "
+                    "passes_jetvetomap field (computed on Jet in "
+                    "apply_object_preselection)."
+                )
+            self.events[name] = self.events[name][self.events[name].passes_jetvetomap]
 
         if add_all_fields:
             self.events[name] = add_fields(self.events[name], "all")
@@ -1444,9 +1525,17 @@ class HH4bCommonProcessor(BaseProcessorABC):
             # Masking and calculating efficiency
             # Need to sort the double pairs in innermost dimension for easier evaluation
             pairing_predictions = ak.sort(ak.Array(pairing_predictions), axis=-1)
-            # keep up to 5 jets
+            # keep only the jets given to the pairing model. With
+            # `max_num_jets_higgs_pairing` = None, these are all the jets of the
+            # first sequential input (the Higgs jets for a model with separate
+            # Higgs and VBF inputs)
+            max_num_jets_pairing = self.max_num_jets_higgs_pairing
+            if max_num_jets_pairing is None:
+                max_num_jets_pairing = get_sequential_collection_sizes(
+                    self.events, self.spanet_input_name, None
+                )[0][1]
             pairing_true = ak.where(
-                pairing_true < self.max_num_jets_higgs_pairing,
+                pairing_true < max_num_jets_pairing,
                 pairing_true,
                 -1,
             )
@@ -1509,9 +1598,21 @@ class HH4bCommonProcessor(BaseProcessorABC):
         # Not needed anymore
         del model_session_spanet, input_name_spanet, output_name_spanet
 
-        jet_coll_pairing = [
-            x[0] for x in self.spanet_input_name["sequential"].values()
-        ][0]
+        sequential_collections = get_sequential_collection_sizes(
+            self.events, self.spanet_input_name, self.max_num_jets_higgs_pairing
+        )
+        if len(sequential_collections) == 1:
+            jet_coll_pairing = sequential_collections[0][0]
+        else:
+            # Model with several sequential inputs (e.g. the Higgs jets
+            # `JetGoodProvHiggsPadded` and the VBF candidates
+            # `JetGoodVBFMergedProvVBFPadded`): the assignment indices run over
+            # the concatenation of the inputs, so the resonances are built out
+            # of the same concatenation (Higgs jets first, VBF jets after)
+            jet_coll_pairing = "JetSPANetSequentialPadded"
+            self.events[jet_coll_pairing] = self.concatenate_sequential_collections(
+                sequential_collections
+            )
 
         # if an event has less than 6 jets, than remove the vbf prob matrix
         cleaned_assignment_prob = clean_assignment_prob(
@@ -1571,6 +1672,37 @@ class HH4bCommonProcessor(BaseProcessorABC):
 
         return self._vbf_discriminator_output
 
+    def concatenate_sequential_collections(self, collection_sizes):
+        """
+        Concatenate the sequential input collections of a SPANet model, each
+        padded (with None) to the size it is fed with, in the order of
+        `collection_sizes` (as given by `get_sequential_collection_sizes`).
+
+        The assignment indices predicted by SPANet run over this
+        concatenation. Only the fields common to all the collections are kept,
+        since concatenating records with different fields gives a UnionArray.
+        """
+        padded_collections = [
+            add_fields(
+                ak.pad_none(self.events[collection], size, axis=1, clip=True), "all"
+            )
+            for collection, size in collection_sizes
+        ]
+        common_fields = [
+            field
+            for field in padded_collections[0].fields
+            if all(field in coll.fields for coll in padded_collections)
+        ]
+        return ak.zip(
+            {
+                field: ak.concatenate(
+                    [coll[field] for coll in padded_collections], axis=1
+                )
+                for field in common_fields
+            },
+            with_name="PtEtaPhiMLorentzVector",
+        )
+
     def eval_vbf_pairing(self):
         """
         Get the VBF jet pair from the SPANet model saved in `vbf_discriminator`,
@@ -1602,29 +1734,12 @@ class HH4bCommonProcessor(BaseProcessorABC):
         # the assignment indices run over the concatenation of all the
         # sequential inputs of the model, in the order and with the padding
         # they are fed with (e.g. 4 Higgs jets followed by 5 VBF candidates)
-        padded_collections = [
-            add_fields(
-                ak.pad_none(self.events[collection], size, axis=1, clip=True), "all"
-            )
-            for collection, size in get_sequential_collection_sizes(
+        jet_collection = self.concatenate_sequential_collections(
+            get_sequential_collection_sizes(
                 self.events,
                 self.vbf_discriminator_input_variables,
                 self.max_num_jets_vbf_discriminator,
             )
-        ]
-        common_fields = [
-            field
-            for field in padded_collections[0].fields
-            if all(field in coll.fields for coll in padded_collections)
-        ]
-        jet_collection = ak.zip(
-            {
-                field: ak.concatenate(
-                    [coll[field] for coll in padded_collections], axis=1
-                )
-                for field in common_fields
-            },
-            with_name="PtEtaPhiMLorentzVector",
         )
 
         # the prediction is kept also for the events with less than two VBF
@@ -1731,7 +1846,7 @@ class HH4bCommonProcessor(BaseProcessorABC):
         if definition is None:
             definition = (
                 "leading_pt_opposite_eta"
-                if self.approach == "second"
+                if is_second_like(self.approach)
                 else "leading_mjj"
             )
         if definition not in VBF_PAIR_DEFINITIONS:
@@ -2033,7 +2148,7 @@ class HH4bCommonProcessor(BaseProcessorABC):
                     self.events["JetGoodFromHiggsOrdered"],
                 ) = run2_matching_algorithm(
                     self.events["JetGoodHiggs"],
-                    pt_in_hh_frame=self.approach == "second",
+                    pt_in_hh_frame=is_second_like(self.approach),
                 )
 
                 jet_vbf = None

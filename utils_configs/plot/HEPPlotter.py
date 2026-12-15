@@ -111,6 +111,8 @@ class HEPPlotter:
             "legend_pull_loc": "best",
             ## pull plot (1D only, requires a reference histogram)
             "pull": False,
+            ## boolean mask of the blinded bins (1D only): excluded from the ratio, the chi2 and the pull
+            "blinded_bins": None,
             ## systematic uncertainties (style key "syst_unc")
             "sum_syst_in_quadrature": False,
             ## y lim
@@ -246,6 +248,8 @@ class HEPPlotter:
                 independent ratios can be drawn in the same ratio panel this way).
                 The pull plot is drawn below the ratio plot if set_options(pull=True) is used.
                 Use {"plot_pull": False} inside the style dict to exclude a histogram from the pull plot (default True).
+                Use {"plot_ratio": False} inside the style dict to draw a histogram only in the main panel
+                (no ratio, pull and chi2), e.g. a signal overlaid on the data (default True).
                 Optional systematic uncertainties can be passed with {"syst_unc": array} inside the style dict
                 (absolute, one value per bin): symmetric (array) or asymmetric ([down, up]).
         - For 2D histograms:
@@ -463,6 +467,13 @@ class HEPPlotter:
         den = ref_hist.variances() + (
             hist_1d.variances() if self._chi_square_add_prediction_uncertainty else 0
         )
+        # exclude the blinded bins
+        unblinded = (
+            ~np.asarray(self.blinded_bins, dtype=bool)
+            if self.blinded_bins is not None
+            else np.ones(len(num), dtype=bool)
+        )
+        num, den = num[unblinded], den[unblinded]
 
         chi2_value = np.sum(
             np.divide(
@@ -473,7 +484,7 @@ class HEPPlotter:
             )
         )
 
-        ndof = len(hist_1d.values()) - 1
+        ndof = len(num) - 1
 
         chi2_norm = chi2_value / (ndof if ndof > 0 else 1)
 
@@ -860,6 +871,7 @@ class HEPPlotter:
                 and ratio_plot
                 and not is_ref
                 and series_ref_hist is not None
+                and style.get("plot_ratio", True)
             ):
                 self._apply_chi_square(ax, hist_cmp, ref_cmp, index, style, name=name)
 
@@ -867,7 +879,12 @@ class HEPPlotter:
                 self._apply_mean_std(ax, hist_1d, name, style, index)
 
             # ratio
-            if ratio_plot and ax_ratio is not None and series_ref_hist is not None:
+            if (
+                ratio_plot
+                and ax_ratio is not None
+                and series_ref_hist is not None
+                and style.get("plot_ratio", True)
+            ):
                 if self.reference_to_den:
                     self._plot_ratio(
                         ax_ratio,
@@ -897,6 +914,7 @@ class HEPPlotter:
                 and ax_pull is not None
                 and series_ref_hist is not None
                 and style.get("plot_pull", True)
+                and style.get("plot_ratio", True)
             ):
                 if self.reference_to_den:
                     self._plot_pull(
@@ -1365,6 +1383,12 @@ class HEPPlotter:
                 comparison="split_ratio" if is_reference else "ratio",
                 h1_w2method="sqrt",
             )
+            # the blinded bins are not drawn
+            if self.blinded_bins is not None:
+                blinded = np.asarray(self.blinded_bins, dtype=bool)
+                ratio = np.where(blinded, np.nan, ratio)
+                err_up = np.where(blinded, np.nan, err_up)
+                err_down = np.where(blinded, np.nan, err_down)
         else:
             bins = None
             ratio = ratio_hist
@@ -1431,6 +1455,11 @@ class HEPPlotter:
             comparison="pull",
             h1_w2method="sqrt",
         )
+        # the blinded bins are not drawn
+        if self.blinded_bins is not None:
+            blinded = np.asarray(self.blinded_bins, dtype=bool)
+            pull = np.where(blinded, np.nan, pull)
+            pull_err = np.where(blinded, np.nan, pull_err)
 
         histtype_pull = style.get("histtype_pull", "fill")
         kwargs = {}
