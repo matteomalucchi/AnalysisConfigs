@@ -48,8 +48,8 @@ SYNCHRONIZATION_APPROACH_OPTIONS = {
 # set them (missing or None), so that they can still be changed in the config.
 SYNCHRONIZATION_APPROACH_DEFAULT_OPTIONS = {
     # jet veto maps (WG 03/12: jet-level veto by default, the other options
-    # stored too): "jet" removes the jets in the vetoed regions from the Jet
-    # collection before any jet selection, so they enter nowhere (no event veto), "event" rejects the events with a vetoed jet, "none" applies
+    # stored too): "jet" rejects the jets in the vetoed regions in every jet
+    # selection, so they enter no jet collection (no event veto), "event" rejects the events with a vetoed jet, "none" applies
     # no veto. In every mode the per-jet (`Jet.passes_jetvetomap`) and event
     # (`passJetVetoMap`) flags are computed.
     "jet_veto_map_mode": "jet",

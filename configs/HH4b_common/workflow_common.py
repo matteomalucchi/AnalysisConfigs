@@ -371,19 +371,9 @@ class HH4bCommonProcessor(BaseProcessorABC):
                 self.events.Jet, passes, "passes_jetvetomap"
             )
             self.events["passJetVetoMap"] = ak.all(passes, axis=1)
-            if self.jet_veto_map_mode == "jet":
-                # jet-level veto: the jets in the vetoed regions are removed from
-                # every jet collection (JetGood, VBF candidates, HT, pairing, ...),
-                # before the `index` of the jets is defined. The per-type
-                # collections are filtered too, to stay aligned with Jet.
-                for coll in (
-                    "Jet",
-                    "JetDefault",
-                    "JetPtRegressed",
-                    "JetPtRegressedPlusNeutrino",
-                ):
-                    if coll in self.events.fields:
-                        self.events[coll] = self.events[coll][passes]
+            # with `jet_veto_map_mode: "jet"` the vetoed jets stay in Jet (with
+            # their NanoAOD index and passes_jetvetomap = False) and are removed
+            # by every jet selection (`select_jets`)
 
         if self.add_jet_spanet:
             # reorder the jets by pt regressed
@@ -1064,6 +1054,11 @@ class HH4bCommonProcessor(BaseProcessorABC):
 
         `order_by` sorts the jets by that field in decreasing order and
         `add_all_fields` turns them into a four-vector keeping every field.
+
+        With `jet_veto_map_mode: "jet"` the jets in the jet veto map regions
+        (`passes_jetvetomap` False, computed once per event on Jet) are rejected
+        too, so they enter no selected jet collection (JetGood, VBF candidates,
+        JetNotFromHiggs, ...).
         """
         # Cut on the pt field chosen with `preselection_pt_field`
         self.events[name], _ = custom_jet_selection(
@@ -1075,6 +1070,15 @@ class HH4bCommonProcessor(BaseProcessorABC):
             pt_type=self.preselection_pt_field,
             pt_cut_name=self.pt_cut_name,
         )
+
+        if getattr(self, "jet_veto_map_mode", None) == "jet" and self.store_jet_veto_map_flags:
+            if "passes_jetvetomap" not in self.events[name].fields:
+                raise ValueError(
+                    f"jet_veto_map_mode 'jet': the jets of '{from_collection}' have no "
+                    "passes_jetvetomap field (computed on Jet in "
+                    "apply_object_preselection)."
+                )
+            self.events[name] = self.events[name][self.events[name].passes_jetvetomap]
 
         if add_all_fields:
             self.events[name] = add_fields(self.events[name], "all")
