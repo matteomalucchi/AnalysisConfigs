@@ -28,7 +28,7 @@ config_options_dict |= {
     "fifth_jet": "pt",
     "pad_value": -999.0,
     "add_jet_spanet": True,
-    "save_chunk":"root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/out_hh4b/VBF/spanet_12_01_11_Nobtag_DATA_DNNVars_2024_parking_presel_ptreg/parquet_files/",
+    "save_chunk":"root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/out_hh4b/VBF/spanet_12_01_12_Nobtag_DATA_DNNVarsJetMasses_2024_parking_presel_ptreg/parquet_files_new/",
     "spanet_input_name": dnn_vars.pairing_spanet_vbf_JetHiggsSeparate_nobtag,
     # VBF
     # no vbf_discriminator model: only used to define the saved columns
