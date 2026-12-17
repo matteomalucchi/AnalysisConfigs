@@ -163,18 +163,14 @@ parser.add_argument(
     default=None,
 )
 parser.add_argument(
-    "-vf",
-    "--variables-file",
+    "-pv",
+    "--plot-variables",
     type=str,
-    help="Only for plot_morphing_closure.py. Python file with the dictionary of the variables to plot",
-    default="configs/HH4b_common/dnn_input_variables.py",
-)
-parser.add_argument(
-    "-vd",
-    "--variables-dict",
-    type=str,
-    help="Only for plot_morphing_closure.py. Name of the dictionary in --variables-file "
-    "with the variables to plot (default: None, plot all the variables)",
+    help="Only for plot_morphing_closure.py. Variables to plot (default: None, plot all the variables). "
+    "Either <python_file>:<dict_name> (dictionary in the format of dnn_input_variables.py, "
+    "e.g. configs/HH4b_common/dnn_input_variables.py:sig_bkg_dnn_input_variables), "
+    "or comma separated patterns matched to the names of the plotted variables "
+    "(regex or shell-like wildcards, e.g. '*pt*,HH_mass,N_*')",
     default=None,
 )
 parser.add_argument(
