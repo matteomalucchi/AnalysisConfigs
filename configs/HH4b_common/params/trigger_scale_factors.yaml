@@ -218,20 +218,33 @@ trigger_scale_factors:
           field: btagPNetB
           n: 2
 
-  # HLT_PFHT250_QuadPFJet25_PNet2BTagMean0p55 (ParkingHH primary dataset)
+  # HLT_PFHT250_QuadPFJet25_PNet2BTagMean0p55 (ParkingHH primary dataset).
+  # Central efficiency: data from the fit, MC from the measured points (as in the
+  # synchronization with Marina's tree, configs/HH4b_synchronization/README.md); error
+  # from the fit confidence intervals; bins of the measurement. Produced with
+  #   python scripts/convert_trigger_sf_to_correctionlib.py \
+  #       -i /pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/trgSFs_2022_to_2025/2024 \
+  #       -y 2024 --era inclusive --filters PFHT250 QuadPFJet25 PNet2BTagMean0p55 \
+  #       --central-data fit --central-mc efficiency \
+  #       -o /pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/trgSFs_2022_to_2025/2024/trigger_sf_2024_datafit.json.gz
+  # (same file as configs/HH4b_synchronization/params/trigger_scale_factors_2024_datafit.yaml)
   "2024":
-    file: "/pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/trgSFs_2022_to_2025/2024/trigger_sf_2024.json.gz"
+    file: "/pnfs/psi.ch/cms/trivcat/store/user/mmalucch/HH4b/trgSFs_2022_to_2025/2024/trigger_sf_2024_datafit.json.gz"
     corrections:
       - name: sf_L1All
         variable:
           name: calojet_ht
           collection: Jet
-      - name: sf_4PFCentralJetTightIDPt25
+      - name: sf_PFHT250
+        variable:
+          name: alljet_ht
+          collection: Jet
+      - name: sf_QuadPFJet25
         variable:
           name: jet_pt
           collection: JetGood
           index: 4
-      - name: sf_PFCentralJetPt25PNet2BTagMean0p55
+      - name: sf_PNet2BTagMean0p55
         variable:
           name: atanh_btag_mean
           collection: JetGood

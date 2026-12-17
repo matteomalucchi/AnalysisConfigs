@@ -67,6 +67,16 @@ year = ["2024"]
 # year = ["2025"]
 # year = ["2022_postEE"]
 
+# Trigger scale factor: `sf_trigger` weight (simulated events only), with the
+# `trigger_scale_factors` parameters of HH4b_common/params/trigger_scale_factors.yaml
+# (2024: data efficiency from the fit, MC efficiency from the measured points, as in
+# configs/HH4b_synchronization/HH4b_synchronization_marina.py). Overrides the
+# `trigger_sf` option of the config options; the correctionlib file of every year in
+# `year` must exist. TRIGGER_SF_VARIATIONS: also store the up/down variations
+# (None: keep the `trigger_sf_variations` option).
+TRIGGER_SF = True
+TRIGGER_SF_VARIATIONS = None
+
 ##########################################################################
 
 
@@ -88,6 +98,23 @@ parameters = defaults.merge_parameters_from_files(
     f"{localdir}/../HH4b_common/params/jets_calibration_regression_json.yaml",
     update=True,
 )
+
+config_options_dict["trigger_sf"] = TRIGGER_SF
+if TRIGGER_SF_VARIATIONS is not None:
+    config_options_dict["trigger_sf_variations"] = TRIGGER_SF_VARIATIONS
+if config_options_dict["trigger_sf"]:
+    for y in year:
+        if y not in parameters.trigger_scale_factors:
+            raise ValueError(
+                f"trigger_sf: no trigger scale factors for {y} in "
+                "HH4b_common/params/trigger_scale_factors.yaml (set TRIGGER_SF = False)"
+            )
+        if not os.path.exists(parameters.trigger_scale_factors[y].file):
+            raise FileNotFoundError(
+                f"trigger_sf: correctionlib file of {y} not found: "
+                f"{parameters.trigger_scale_factors[y].file} (produce it with "
+                "scripts/convert_trigger_sf_to_correctionlib.py or set TRIGGER_SF = False)"
+            )
 
 if config_options_dict["save_chunk"]:
     config_options_dict["dump_columns_as_arrays_per_chunk"] = config_options_dict[

@@ -189,7 +189,17 @@ config_options_dict |= {
 | `trigger_matching_dr` | `0.4` | Maximum $\Delta R$ of the trigger object matching. |
 | `trigger_matching_mode` | `"filters"` | Matching of the synchronization approach preselection: `"filters"` (per-filter, see below) or `"leading_jets"`. |
 
-These options are wired in `VBF_HH4b_config.py`. To use them in another configuration, merge the
+These options are wired in `VBF_HH4b_config.py`, where `TRIGGER_SF = True` (top of the file)
+turns on the `sf_trigger` weight for every option set (it overrides `trigger_sf`;
+`TRIGGER_SF_VARIATIONS`, if not `None`, overrides `trigger_sf_variations`). The config stops with
+an error if a year in `year` has no `trigger_scale_factors` block or its correctionlib file does
+not exist. The 2024 block of `trigger_scale_factors.yaml` uses
+`trigger_sf_2024_datafit.json.gz` (filters `L1All`, `PFHT250`, `QuadPFJet25`,
+`PNet2BTagMean0p55`): data efficiency from the fit, MC efficiency from the measured points, the
+same file as the synchronization with Marina's tree
+(`configs/HH4b_synchronization/params/trigger_scale_factors_2024_datafit.yaml`).
+
+To use them in another configuration, merge the
 parameters, add the weight and the preselection, and register the module for the workers:
 
 ```python
