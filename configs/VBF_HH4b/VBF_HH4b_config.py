@@ -10,6 +10,7 @@ from pocket_coffea.parameters import defaults
 from pocket_coffea.parameters.cuts import passthrough
 from pocket_coffea.parameters.histograms import *
 from pocket_coffea.utils.configurator import Configurator
+from pocket_coffea.lib.calibrators.common import JetsCalibrator,METCalibrator
 
 import configs.HH4b_common.custom_cuts_common as cuts
 import configs.HH4b_common.trigger_sf as trigger_sf
@@ -474,7 +475,7 @@ cfg = Configurator(
         },
         "bysample": bysample_bycategory_weight_dict,
     },
-    # calibrators=[JetsCalibrator],
+    calibrators=[JetsCalibrator, METCalibrator],
     variations={
         "weights": {
             "common": {
