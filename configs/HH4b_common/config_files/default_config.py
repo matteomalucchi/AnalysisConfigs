@@ -224,6 +224,10 @@ default_config_options_dict = {
     # `spanet_vbf_candidates`) kept in `JetAdditionalGoodVBF` and merged into the
     # SPANet input collections.
     "max_num_jets_add_vbf": 2,
+    # SPANet inputs with the VBF analysis (no model): also save the JetGood
+    # collections (JetGood, JetGoodPtFlatten) of the Higgs/Z pairing inputs, next to
+    # the Higgs candidates (the max_num_jets_good leading in b-tag) and the VBF ones
+    "spanet_inputs_jet_good": False,
     # Field used to order the additional VBF jets, e.g. "energy" or "pt".
     "jets_add_vbf_order": "energy",
     # VBF pair fed to SPANet (`JetTotalSPANetPadded`) and to the ggF/VBF

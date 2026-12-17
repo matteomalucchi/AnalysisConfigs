@@ -340,11 +340,15 @@ column_list = []
 
 # Add SPANet training inputs
 if not config_options_dict["spanet"] and not config_options_dict["run2"]:
-    if not config_options_dict["vbf_analysis"]:
+    # JetGood inputs (Higgs/Z pairing): also with the VBF analysis when
+    # `spanet_inputs_jet_good` is set, to produce both kinds of inputs at once
+    if not config_options_dict["vbf_analysis"] or config_options_dict.get(
+        "spanet_inputs_jet_good", False
+    ):
         column_list += get_columns_list(
             SPANET_TRAINING_DEFAULT_COLUMNS_BTWP, not config_options_dict["save_chunk"]
         )
-    else:
+    if config_options_dict["vbf_analysis"]:
         column_list += get_columns_list(
             with_fw_momenta_columns(
                 SPANET_VBF_TRAINING_DEFAULT_COLUMNS_BTWP, # SPANET_VBF_TRAINING_JET_TOTAL_COLUMNS
