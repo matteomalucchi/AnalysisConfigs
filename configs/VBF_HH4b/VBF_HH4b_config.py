@@ -77,6 +77,35 @@ year = ["2024"]
 TRIGGER_SF = True
 TRIGGER_SF_VARIATIONS = None
 
+# Optional overrides of the settings above from the config options file, so that
+# an options file fixes its own year and running mode and the template does not
+# have to be edited by hand, e.g.
+#   "vbf_config_overrides": {"year": ["2025"], "SPANET_TRAINING": True,
+#                            "TRAIN_BKG_MORPHING": False, "TRAIN_SB_CLASSIFIER": False,
+#                            "TRIGGER_SF": False}
+# The key is removed from the options passed to the workflow.
+VBF_CONFIG_OVERRIDABLE = (
+    "BASELINE",
+    "VBF_REGIONS",
+    "SIGNAL_REGION",
+    "ZZ_ZH_HZ_REGIONS",
+    "SPANET_TRAINING",
+    "DATA_SCULPTING",
+    "TRAIN_BKG_MORPHING",
+    "APPLY_BKG_MORPHING",
+    "TRAIN_SB_CLASSIFIER",
+    "year",
+    "TRIGGER_SF",
+    "TRIGGER_SF_VARIATIONS",
+)
+for _name, _value in (config_options_dict.pop("vbf_config_overrides", None) or {}).items():
+    if _name not in VBF_CONFIG_OVERRIDABLE:
+        raise ValueError(
+            f"vbf_config_overrides: {_name} cannot be overridden "
+            f"(allowed: {', '.join(VBF_CONFIG_OVERRIDABLE)})"
+        )
+    globals()[_name] = _value
+
 ##########################################################################
 
 
@@ -91,6 +120,9 @@ parameters = defaults.merge_parameters_from_files(
     default_parameters,
     f"{localdir}/../HH4b_common/params/object_preselection_{config_options_dict['approach']}_approach.yaml",
     f"{localdir}/../HH4b_common/params/triggers.yaml",
+    # filters of the HLT paths: per-filter trigger object matching of the
+    # synchronization approach preselection (`trigger_matching_mode: "filters"`)
+    f"{localdir}/../HH4b_common/params/trigger_object_filters.yaml",
     f"{localdir}/../HH4b_common/params/trigger_scale_factors.yaml",
     f"{localdir}/../HH4b_common/params/variations.yaml",
     f"{localdir}/../HH4b_common/params/btagging_multipleWP.yaml",
