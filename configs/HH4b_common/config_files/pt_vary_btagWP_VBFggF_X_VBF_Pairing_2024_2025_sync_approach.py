@@ -6,7 +6,8 @@ from configs.HH4b_common.config_files.default_config import default_onnx_model_d
 from configs.HH4b_common.config_files.default_config import default_config_options_dict as config_options_dict
 
 # 11_10_01 (2024) and 14_02_01 (2025): SPANet inputs of the synchronization approach,
-# MC (ggF, VBF, ZZ, ZH) and 2024 ParkingHH DATA, both years in one production.
+# MC (ggF, VBF, ZZ, ZH) and 2024 DATA (DATA_ParkingHH_MassSculpting: a few files of
+# every 2024 era, about the events of era I), both years in one production.
 # Saved: JetGood/JetGoodPtFlatten (Higgs/Z pairing, 5 jets in the h5) and the
 # 4 Higgs candidates + the VBF candidates built from the jets after the first 4
 # (Higgs/Z + VBF pairing), as 11_05_01 and 11_08_01.

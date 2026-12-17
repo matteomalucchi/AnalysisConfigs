@@ -228,6 +228,12 @@ sample_data_jme_list = ["DATA_JetMET_HH4bResolved"]
 
 sample_data_parkinghh_list = ["DATA_ParkingHH"]
 
+# 2024 data of the mass sculpting studies (DATA_SCULPTING): a few files of every
+# 2024 ParkingHH era (5.5% of the files of each era, evenly spaced), about the
+# events of era I alone (~29M skimmed events, estimated from the metadata of
+# DATA_ParkingHH_HH4bResolved_skimmed_pnfs_redirector.json), one dataset per era
+sample_data_mass_sculpting_list = ["DATA_ParkingHH_MassSculpting"]
+
 # Years in which each group of samples exists in the skimmed dataset JSONs
 # (JetMET and ParkingHH cover complementary eras of 2023_preBPix: Cv1-2 / Cv3-4)
 ALL_RUN3_YEARS = [
@@ -251,12 +257,24 @@ sample_groups_years = {
         sample_data_parkinghh_list,
         ["2023_preBPix", "2023_postBPix", "2024"],
     ),
+    "data_mass_sculpting": (sample_data_mass_sculpting_list, ["2024"]),
 }
 
 # Groups of samples to process depending on the running mode
 sample_groups = []
-if APPLY_BKG_MORPHING or TRAIN_BKG_MORPHING or DATA_SCULPTING:
+if APPLY_BKG_MORPHING or TRAIN_BKG_MORPHING:
     sample_groups += ["data_jme", "data_parkinghh"]
+elif DATA_SCULPTING:
+    # mass sculpting: in 2024 the reduced sample of all the eras, not the whole
+    # ParkingHH data (the samples are selected for all the years at once)
+    if "2024" in year and any(y.startswith("2023") for y in year):
+        raise ValueError(
+            "DATA_SCULPTING: run 2024 (DATA_ParkingHH_MassSculpting) separately "
+            "from 2023 (DATA_ParkingHH)"
+        )
+    sample_groups += ["data_jme"] + (
+        ["data_mass_sculpting"] if "2024" in year else ["data_parkinghh"]
+    )
 if TRAIN_SB_CLASSIFIER:
     sample_groups += ["official_ggF", "VBF"] + (
         ["ZZ_ZH"] if ZZ_ZH_HZ_REGIONS else []
@@ -515,6 +533,7 @@ cfg = Configurator(
             f"{localdir}/../HH4b_common/datasets/background_ZZ_ZH_private_skimmed_22EE_23_24_hadd.json",
             f"{localdir}/../HH4b_common/datasets/DATA_JetMET_HH4bResolved_skimmed_pnfs_redirector.json",
             f"{localdir}/../HH4b_common/datasets/DATA_ParkingHH_HH4bResolved_skimmed_pnfs_redirector.json",
+            f"{localdir}/../HH4b_common/datasets/DATA_ParkingHH_2024_MassSculpting_skimmed_pnfs_redirector.json",
         ],
         "filter": {
             "samples": sample_list,
