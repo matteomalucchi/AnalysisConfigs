@@ -47,6 +47,8 @@ parameters = defaults.merge_parameters_from_files(
     f"{common_params}/object_preselection_synchronization_approach.yaml",
     f"{localdir}/params/object_preselection_trigger_sync.yaml",
     f"{common_params}/triggers.yaml",
+    # filters of the HLT paths: per-filter trigger object matching
+    f"{common_params}/trigger_object_filters.yaml",
     f"{common_params}/variations.yaml",
     f"{common_params}/btagging_multipleWP.yaml",
     f"{common_params}/btagging_sampleGroups.yaml",
@@ -139,9 +141,13 @@ column_list = get_columns_list(
             # decision of each preselection of the approach
             "pass_lepton_veto",
             "pass_hh4b_presel_second_approach_nobtag",
-            "pass_hh4b_presel_second_approach",
-            "pass_hh4b_JetVetoMap_regressed",
+            # preselection of the synchronization approach (with the jet-level
+            # veto map, `jet_veto_map_mode: "jet"`, there is no jet veto map cut:
+            # see passJetVetoMap)
+            "pass_hh4b_presel_synchronization",
             "pass_trigger_object_matching",
+            # per-filter trigger object matching (trigger efficiency measurement)
+            "pass_trigger_filter_matching",
             # trigger scale factor: total, per filter and its observables
             "trgSF_central",
             "trgSF_up",

@@ -5,6 +5,10 @@ import numpy as np
 from pocket_coffea.lib.triggers import trigger_object_matching_mask
 
 from configs.HH4b_common.config_files.configurator_tools import define_preselection
+from configs.HH4b_common.custom_cut_functions_common import (
+    get_trigger_filters,
+    trigger_filter_matching,
+)
 from configs.HH4b_common.custom_cuts_common import hh4b_presel_second_approach
 from configs.HH4b_common.trigger_sf import (
     get_trigger_sf_config,
@@ -20,7 +24,8 @@ TRIGGER_FILTER_BITS = {
     "QuadPFJet25": 34,  # hlt4PFCentralJetTightIDPt25
     "PNet2BTagMean0p55": 35,  # hltPFCentralJetPt25PNet2BTagMean0p55
 }
-TRIGGER_MATCHING_DR = 0.5
+# default maximum DeltaR of the trigger object matching (`trigger_matching_dr`)
+TRIGGER_MATCHING_DR = 0.4
 
 
 class TriggerSyncHH4bProcessor(SyncHH4bProcessor):
@@ -36,10 +41,25 @@ class TriggerSyncHH4bProcessor(SyncHH4bProcessor):
             self.define_trigger_sf_variables()
             self.define_single_weights()
 
+    @property
+    def matching_dr(self):
+        """Maximum DeltaR of the trigger object matching (option
+        `trigger_matching_dr`, set as attribute by the common workflow)."""
+        return getattr(self, "trigger_matching_dr", TRIGGER_MATCHING_DR)
+
     def define_trigger_object_matching(self):
         """Per-jet matching to the jet trigger objects: any of them
         (`trig_matched`, what `trigger_object_matching` cuts on) and only the ones
-        passing each filter of the trigger (`trig_matched_<filter>`)."""
+        passing each filter of the trigger (`trig_matched_<filter>`). Event flag
+        `pass_trigger_filter_matching`: per-filter matching of the trigger
+        efficiency measurement (`trigger_filter_matching`, the cut of the
+        synchronization approach with `trigger_matching_mode: "filters"`)."""
+        self.events["pass_trigger_filter_matching"] = trigger_filter_matching(
+            self.events,
+            self.events.JetGood,
+            get_trigger_filters(self.params, self._year),
+            dr_max=self.matching_dr,
+        )
         trigobj = self.events.TrigObj[self.events.TrigObj.id == 1]
         self.events["TrigObjJet"] = trigobj
         collections = {"trig_matched": trigobj}
@@ -51,7 +71,7 @@ class TriggerSyncHH4bProcessor(SyncHH4bProcessor):
                 self.events[coll] = ak.with_field(
                     self.events[coll],
                     trigger_object_matching_mask(
-                        self.events[coll], objs, TRIGGER_MATCHING_DR
+                        self.events[coll], objs, self.matching_dr
                     ),
                     field,
                 )

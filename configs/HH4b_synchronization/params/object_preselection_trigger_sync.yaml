@@ -1,4 +1,5 @@
-# Jet collections saved by HH4b_trigger_synchronization.py, on top of
+# Jet collections saved by HH4b_trigger_synchronization.py and
+# HH4b_synchronization_marina.py, on top of
 # configs/HH4b_common/params/object_preselection_synchronization_approach.yaml
 # (which defines the JetGood, lepton and VBF selections under study).
 object_preselection:
