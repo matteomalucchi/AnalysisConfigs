@@ -1,15 +1,24 @@
-# Trigger filters of the HH4b triggers, used by the conversion of the trigger
-# efficiencies to a correctionlib file (scripts/convert_trigger_sf_to_correctionlib.py)
-# to name and assign an observable to each filter's correction.
+# Trigger filters of the HH4b triggers, used
+# - by the conversion of the trigger efficiencies to a correctionlib file
+#   (scripts/convert_trigger_sf_to_correctionlib.py) to name and assign an
+#   observable to each filter's correction (only `name` is read);
+# - by the per-filter trigger object matching (`trigger_filter_matching` in
+#   custom_cut_functions_common.py), the cut of the synchronization approach with
+#   `trigger_matching_mode: "filters"` (to use it, merge this file in the
+#   parameters of the config): an HLT path is matched if it fired and, for each of
+#   its filters, at least `n_objects` trigger objects of type `type` with the bit
+#   `bit` set in `TrigObj_filterBits` have a JetGood jet within
+#   DeltaR < `trigger_matching_dr` (HT/MHT/MET: at least 1 trigger object with the
+#   bit set, no matching). The filters of the year are those of its NanoAOD version
+#   (`default_nano_version`).
 #
-# N.B: the event-level selection no longer uses this file. `trigger_object_matching`
-# (see `pocket_coffea.lib.cut_functions.get_trigger_object_matching`) is a plain DeltaR matching
-# of the selected jets to the jet trigger objects, with no per-filter-bit configuration.
+# `trigger_object_matching` (see `pocket_coffea.lib.cut_functions.get_trigger_object_matching`)
+# is instead a plain DeltaR matching of the selected jets to the jet trigger objects,
+# with no per-filter-bit configuration.
 #
 # Each filter is defined by the string `type:bit:n_objects:threshold:name`
-# (only `name` is read by the conversion script; the rest is kept for reference
-# and because the bit index of each filter is otherwise only documented in the
-# NanoAOD self-documentation of the corresponding campaign):
+# (the bit index of each filter is otherwise only documented in the NanoAOD
+# self-documentation of the corresponding campaign):
 #   type:      symbolic name of the trigger object (`Jet`, `Electron`, `Muon`,
 #              `Tau`, `Photon`, `FatJet`, `BoostedTau`, or the event-level
 #              `HT`/`MHT`/`MET`)

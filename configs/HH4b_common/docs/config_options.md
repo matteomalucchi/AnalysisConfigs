@@ -105,7 +105,10 @@ file and for the details of the weight and of the matching.
 | --- | --- | --- |
 | `trigger_sf` | `False` | Apply the `sf_trigger` weight (`SF_trigger` in `trigger_sf.py`): the product of the data/MC efficiency ratios of the single filters of the trigger path (plus the OR of the L1 seeds). Needs the parameters of `params/trigger_scale_factors.yaml` and the correctionlib file of the era. |
 | `trigger_sf_variations` | `False` | Store the `sf_triggerUp`/`sf_triggerDown` variations. |
-| `trigger_object_matching` | `False` | Require all the selected jets (`JetGood`) to be matched to a jet trigger object (`TrigObj.id == 1`) within $\Delta R < 0.5$, with PocketCoffea's `get_trigger_object_matching`. |
+| `trigger_object_matching` | `False` | Require all the selected jets (`JetGood`) to be matched to a jet trigger object (`TrigObj.id == 1`) within $\Delta R <$ `trigger_matching_dr`, with PocketCoffea's `get_trigger_object_matching` (no filter bits). |
+| `trigger_matching_dr` | `0.4` | Maximum $\Delta R$ of the trigger object matching (`trigger_object_matching` and the synchronization approach preselection). |
+| `trigger_matching_mode` | `"filters"` | Trigger object matching of the synchronization approach preselection (2024-2025). `"filters"`: per-filter matching of the trigger efficiency measurement (for each filter of the fired HLT path in `params/trigger_object_filters.yaml`, which must be merged in the parameters, at least `n_objects` trigger objects with the filter bit set and a `JetGood` jet within $\Delta R$; HT filters: at least 1 trigger object). `"leading_jets"`: the 4 leading-pt jets matched to a jet trigger object (with `trigger_matching_filter_bits`). |
+| `trigger_matching_filter_bits` | `None` | With `trigger_matching_mode: "leading_jets"`: `filterBits` the trigger object must have (all of them), None: any jet trigger object. |
 
 ## Truth matching (MC only)
 

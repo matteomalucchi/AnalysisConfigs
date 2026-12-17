@@ -19,7 +19,9 @@ in the HH frame, VBF pair, no L1 seeds) and on top of it:
   - uses its own event preselection (`hh4b_presel_synchronization`): in 2024-2025
     the selection of the Sync-2024 agreement (>= 4 jets with pt > 30 GeV, >= 2
     medium b-tagged jets with pt > 25 GeV, HT > 250 GeV, trigger object
-    matching of the 4 leading-pt jets), in 2022-2023 the second approach one.
+    matching within dR < `trigger_matching_dr`, by default per filter of the HLT
+    path, `trigger_matching_mode: "filters"`, with the filters of
+    `params/trigger_object_filters.yaml`), in 2022-2023 the second approach one.
 """
 
 # Options forced by the "synchronization" approach. They override the values

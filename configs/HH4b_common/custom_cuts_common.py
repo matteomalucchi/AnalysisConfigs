@@ -174,11 +174,28 @@ def hh4b_presel_second_approach(pt_type, no_btag=False):
 # tight ID, pt > 25 GeV, outside the jet veto map regions with
 # `jet_veto_map_mode: "jet"`):
 #   - no leptons, >= 4 jets with pt > 30 GeV
-#   - the 4 leading-pt jets matched to a jet trigger object (dR < 0.4), with the
-#     `filter_bits` TrigObj bits if given (list of bit numbers, None: no bits)
+#   - trigger object matching within dR < `dr_max`, `matching_mode`:
+#       - "filters": per-filter matching of the trigger efficiency measurement
+#         (`trigger_filter_matching`, params/trigger_object_filters.yaml) on all
+#         the JetGood jets
+#       - "leading_jets": the 4 leading-pt jets matched to a jet trigger object
+#         with the `filter_bits` TrigObj bits (list of bit numbers, None: no bits)
 #   - >= 2 jets with pt > 25 GeV passing the medium WP of UParT
 #   - HT > 250 GeV, from the jets with pt > 25 GeV
-def hh4b_presel_synchronization(pt_type, no_btag=False, filter_bits=None):
+# `lepton_veto=False` drops the lepton veto (all the years), `ht_cut=False` the HT
+# cut and `trigger_matching=False` the trigger object matching (2024-2025).
+def hh4b_presel_synchronization(
+    pt_type,
+    no_btag=False,
+    filter_bits=None,
+    dr_max=0.4,
+    matching_mode="filters",
+    lepton_veto=True,
+    ht_cut=True,
+    trigger_matching=True,
+):
+    if matching_mode not in ("filters", "leading_jets"):
+        raise ValueError(f"Unknown trigger matching mode `{matching_mode}`")
     second = hh4b_presel_second_approach(pt_type, no_btag=no_btag).params
     sync_2024 = {
         "pt_jets": [30, 30, 30, 30],
@@ -187,16 +204,25 @@ def hh4b_presel_synchronization(pt_type, no_btag=False, filter_bits=None):
         "btag_min_pt": 25,
         "ht": {"min": 250, "jet_min_pt": 25},
         "trigger_matching": {
+            "mode": matching_mode,
             "n_jets": 4,
-            "dr_max": 0.4,
+            "dr_max": dr_max,
             "trigobj_id": 1,
             "filter_bits": list(filter_bits) if filter_bits is not None else None,
         },
     }
+    if not ht_cut:
+        del sync_2024["ht"]
+    if not trigger_matching:
+        del sync_2024["trigger_matching"]
     return Cut(
-        name="hh4b_presel_synchronization",
+        name="hh4b_presel_synchronization"
+        + ("" if lepton_veto else "_nolepveto")
+        + ("" if ht_cut else "_noht")
+        + ("" if trigger_matching else "_notrigmatch"),
         params={
             **second,
+            "lepton_veto": lepton_veto,
             "presel_by_year": {
                 "2022": second["presel_by_year"]["2022"],
                 "2023": second["presel_by_year"]["2023"],

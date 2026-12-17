@@ -996,11 +996,20 @@ class HH4bCommonProcessor(BaseProcessorABC):
         `jet_veto_map_pt` pt): False for the jets that make the event fail the
         veto, i.e. the jets with tight lepton veto ID, pt > 15 GeV, |eta| < 5.19,
         EM fraction < 0.9 inside a vetoed region (JME recommendation). `jets`
-        must be the `Jet` collection of the events."""
+        must be the `Jet` collection of the events.
+
+        PocketCoffea computes the jet ID of the jets with the `Jet` jet type,
+        i.e. with the jet algorithm calibrated into the `Jet` collection
+        (`jets_calibration.collection[year]`). Here the standard AK4PFPuppi
+        jets are calibrated into `JetDefault` and no algorithm maps to `Jet`, so
+        the jet ID is computed with a copy of the parameters where AK4PFPuppi
+        maps to `Jet` (as in `get_custom_JetVetoMap_Mask`)."""
+        params = copy.copy(self.params)
+        params.jets_calibration.collection[self._year] = {"AK4PFPuppi": "Jet"}
         return jet_veto_map_mask(
             self.events,
             self._year,
-            self.params,
+            params,
             jet_collection="Jet",
             pt_field=self.jet_veto_map_pt,
         )
