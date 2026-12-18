@@ -44,11 +44,7 @@ from utils_configs.spanet_evaluation_functions import (
 
 from .approaches import is_second_like, resolve_approach_options
 from .custom_object_preselection_common import lepton_selection
-from .vbf_jet_collections import (
-    VBF_SELECTED_PAIR_COLL,
-    VBF_TRAINING_JET_COLL,
-    applies_pairing,
-)
+from .vbf_jet_collections import VBF_SELECTED_PAIR_COLL, applies_pairing
 
 vector.register_awkward()
 
@@ -1829,17 +1825,9 @@ class HH4bCommonProcessor(BaseProcessorABC):
         - `JetGoodVBFMergedProvVBFPadded`: that pair followed by the additional
           jets, with `provenance` = `provenance_vbf`, i.e. the VBF jets fed to
           SPANet (as in the older trainings, without the b-tag veto of `JetVBF`)
-        - `JetGoodVBFPair`: the VBF pair of the approach among
-          `JetGoodVBFCandidates` (with the b-tag veto of `JetVBF`), ordered by
-          pt: the VBF jets of the categories when no pairing model is applied
         """
         # only the pair of `vbf_pair_definition` is used: build only that one
         name, pair_function = VBF_PAIR_DEFINITIONS[self.vbf_pair_definition()]
-
-        # VBF pair of the approach, with the b-tag veto
-        self.events[VBF_TRAINING_JET_COLL] = order_jet_pair_by_pt(
-            pair_function(self.events, "JetGoodVBFCandidates")
-        )
 
         # pair fed to SPANet, without the b-tag veto
         self.events[name] = pair_function(

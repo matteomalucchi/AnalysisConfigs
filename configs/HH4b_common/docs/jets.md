@@ -88,7 +88,7 @@ workflow) depends on what the workflow does (`get_vbf_jet_collection` in
 
 | Mode | VBF jets |
 | --- | --- |
-| Creating the SPANet training inputs (no `spanet`, no `run2`) | `JetGoodVBFPair` (with `mjjJetGoodVBFPair`, ...) |
+| Creating the SPANet training inputs (no `spanet`, no `run2`) | the first two jets of `JetGoodVBFMergedProvVBFPadded` (with `mjjJetGoodVBFMergedProvVBFPadded`, ...) |
 | Applying a pairing (`spanet` or `run2`) | `JetGoodVBFSelectedPair` (with `mjjJetGoodVBFSelectedPair`, ...) |
 | Boosted analysis | `JetGoodVBFEnergyOrdered` |
 
@@ -100,11 +100,10 @@ workflow) depends on what the workflow does (`get_vbf_jet_collection` in
 | `JetGoodVBFLeadingMjj` | Pair of `JetGoodVBFCandidatesNoBtagVeto` leading in $m_{jj}$, ordered by energy: the pair fed to the models. Built only when it is the pair of `spanet_vbf_candidates` (automatic: first approach). |
 | `JetGoodVBFLeadingPtOppositeEta` | Leading-pt candidate and leading-pt candidate with $\eta_1 \eta_2 < 0$ (padded with `None`) of `JetGoodVBFCandidatesNoBtagVeto`, ordered by pt: the pair fed to the models. Built only when it is the pair of `spanet_vbf_candidates` (automatic: second and synchronization approaches). |
 | `JetAdditionalGoodVBF` | `JetGoodVBFCandidatesNoBtagVeto` left over by the pair chosen with `spanet_vbf_candidates`, ordered by `jets_add_vbf_order` and padded to `max_num_jets_add_vbf`. |
-| `JetGoodVBFPair` | The pair of `spanet_vbf_candidates` (automatic: `leading_pt_opposite_eta` in the second and synchronization approaches, `leading_mjj` otherwise) among `JetGoodVBFCandidates`, i.e. with the b-tag veto of the approach, ordered by pt: the VBF pair of the categories when no pairing is applied. |
 | `JetGoodVBFMergedProvVBFPadded` | The pair fed to the models followed by `JetAdditionalGoodVBF` (all out of `JetGoodVBFCandidatesNoBtagVeto`), with `provenance = provenance_vbf`: the VBF part of the SPANet inputs and of the ggF/VBF discriminator inputs, built as in the older trainings without the b-tag veto. When a pairing is applied it is rebuilt out of the jets left over by the Higgs pairing. |
 | `JetGoodProvHiggsPadded` | The Higgs jets with `provenance = provenance_X` (the `max_num_jets_good` jets leading in b-tag score, or the jets of the Higgs pairing when one is applied). |
 | `JetTotalSPANetPadded` | `JetGoodPadded` (the `max_num_jets_good` jets leading in b-tag score), followed by the pair chosen with `spanet_vbf_candidates` and by `JetAdditionalGoodVBF`: the SPANet input. |
-| `JetGoodVBFSelectedPair` | Only when a pairing (`spanet` or `run2`) is applied: the VBF pair, ordered by pt. It is the one predicted by the ggF/VBF discriminator when it predicts the VBF jets (`vbf_pairing_from_vbf_discriminator`), otherwise the one predicted by the Higgs pairing model when it predicts the VBF jets, otherwise, out of the candidates left over by the Higgs pairing, the pair of `spanet_vbf_candidates` (automatic: `leading_pt_opposite_eta` in the second approach, `leading_mjj` otherwise), i.e. the same definition as the pair fed to the models. Saved with `VBF_SELECTED_PAIR_COLUMNS`. |
+| `JetGoodVBFSelectedPair` | Only when a pairing (`spanet` or `run2`) is applied: the VBF pair, ordered by pt. It is the one predicted by the ggF/VBF discriminator when it predicts the VBF jets (`vbf_pairing_from_vbf_discriminator`), otherwise the one predicted by the Higgs pairing model when it predicts the VBF jets, otherwise, out of the `JetGoodVBFCandidates` left over by the Higgs pairing (with the b-tag veto of `JetVBF`), the pair of `spanet_vbf_candidates` (automatic: `leading_pt_opposite_eta` in the second and synchronization approaches, `leading_mjj` otherwise), i.e. the same definition as the pair fed to the models. Saved with `VBF_SELECTED_PAIR_COLUMNS`. |
 | `JetGoodVBFEnergyOrdered` | Boosted analysis only: the pair of candidates leading in $m_{jj}$, ordered by energy. |
 
 The VBF variables (`mjj`, `deta`, centrality of the Higgs candidates) are computed on the VBF

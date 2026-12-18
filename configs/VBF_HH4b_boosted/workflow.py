@@ -263,9 +263,7 @@ class VBFHH4bProcessor(HH4bCommonProcessor):
             # the Higgs candidates are only built after the common workflow runs,
             # so the centrality cannot be computed here
             self.define_vbf_kinematics(
-                ["JetGoodVBFMergedProvVBFPadded", "JetGoodVBFPair"],
-                [0, 0],
-                centrality=False,
+                ["JetGoodVBFMergedProvVBFPadded"], [0], centrality=False
             )
 
         super().process_extra_after_presel(variation=variation)

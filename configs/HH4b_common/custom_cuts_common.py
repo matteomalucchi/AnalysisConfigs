@@ -460,7 +460,7 @@ hh4b_JetVetoMap_regressed = Cut(
 
 # The VBF cuts take the VBF jet collection (`jet_vbf_coll`), chosen with
 # `get_vbf_jet_collection` (see configs/HH4b_common/vbf_jet_collections.py):
-# `JetGoodVBFPair` when creating the SPANet training inputs,
+# `JetGoodVBFMergedProvVBFPadded` when creating the SPANet training inputs,
 # `JetGoodVBFSelectedPair` when a pairing is applied, `JetGoodVBFEnergyOrdered`
 # in the boosted analysis. Only the first two jets of the collection (the VBF
 # pair) are used.
