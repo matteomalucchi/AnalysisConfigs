@@ -57,6 +57,7 @@ class VBFHH4bProcessor(HH4bCommonProcessor):
                     self.events.JetGoodClip.index,
                     order_by="pt",
                 )
+                self.select_vbf_candidates_no_btag_veto()
 
             self.define_vbf_pair_collections()
 

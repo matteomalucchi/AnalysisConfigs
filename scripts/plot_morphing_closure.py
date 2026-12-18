@@ -3,6 +3,7 @@ import re
 import sys
 import json
 import importlib.util
+import fnmatch
 import numpy as np
 import awkward as ak
 from multiprocessing import Pool
@@ -104,44 +105,93 @@ if args.onnx_model:
     print(f"Input list for DNN: {dnn_input_list}")
 ONNX_SCORE = "events_sig_bkg_dnn_score"
 
-## Variables to plot (--variables-dict): column names as in get_DNN_input_list
-## (e.g. "HiggsLeading_pt", "JetGoodFromHiggsOrdered_pt_0")
+## Variables to plot (--plot-variables), two formats:
+## - <python_file>:<dict_name>: dictionary in the format of dnn_input_variables.py,
+##   column names as in get_DNN_input_list (e.g. "HiggsLeading_pt",
+##   "JetGoodFromHiggsOrdered_pt_0"). A collection without index selects all its objects
+## - comma separated patterns (e.g. "*pt*,HH_mass,N_*"): a variable is plotted if its
+##   name (without "Run2", e.g. "JetGood_pt_0", "N_JetGood") fully matches one of them,
+##   either as a regex or as a shell-like wildcard (fnmatch)
+# max number of objects of a collection checked when selecting the columns to read
+# with the patterns (the flattened columns "<coll>_<var>" give "<coll>_<var>_<idx>")
+MAX_COLLECTION_SIZE = 20
 selected_vars = None
-if args.variables_dict:
-    spec = importlib.util.spec_from_file_location("variables_module", args.variables_file)
-    variables_module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(variables_module)
-    selected_vars = set(
-        get_DNN_input_list(args.run2, getattr(variables_module, args.variables_dict))
+selected_patterns = None
+# columns needed for the DNN score (read, but plotted only if selected)
+dnn_vars = (
+    set(v.replace("Run2", "") for v in dnn_input_list) if args.onnx_model else set()
+)
+if args.plot_variables:
+    vars_file, _, vars_dict = args.plot_variables.rpartition(":")
+    if vars_file.endswith(".py"):
+        spec = importlib.util.spec_from_file_location("variables_module", vars_file)
+        variables_module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(variables_module)
+        selected_vars = set(
+            get_DNN_input_list(args.run2, getattr(variables_module, vars_dict))
+        )
+        print(f"Variables to plot: {selected_vars}")
+        # collections without index (e.g. "JetGood_pt") or with index (e.g. "JetGood_pt_0")
+        selected_vars_base = {re.sub(r"_\d+$", "", v) for v in selected_vars}
+    else:
+        selected_patterns = []
+        for pattern in args.plot_variables.split(","):
+            pattern = pattern.strip()
+            if not pattern:
+                continue
+            try:
+                regex = re.compile(pattern)
+            except re.error:
+                regex = None  # e.g. "*pt*": only used as a wildcard
+            selected_patterns.append((pattern, regex))
+        print(f"Patterns of the variables to plot: {[p for p, _ in selected_patterns]}")
+
+
+def match_patterns(var_name):
+    # True if var_name fully matches one of the --plot-variables patterns
+    # (as a regex or as a shell-like wildcard)
+    return any(
+        (regex is not None and regex.fullmatch(var_name))
+        or fnmatch.fnmatchcase(var_name, pattern)
+        for pattern, regex in selected_patterns
     )
-    if args.onnx_model:
-        # the inputs of the DNN are needed to compute the score
-        selected_vars |= set(v.replace("Run2", "") for v in dnn_input_list)
-    print(f"Variables to plot: {selected_vars}")
-    # collections without index (e.g. "JetGood_pt") or with index (e.g. "JetGood_pt_0")
-    selected_vars_base = {re.sub(r"_\d+$", "", v) for v in selected_vars}
 
 
 def is_selected(var_name):
-    # True if the variable is in --variables-dict (or no selection is given).
-    # A collection without index (e.g. "JetGood_pt") selects all its objects
+    # True if the variable is in --plot-variables (or no selection is given).
+    # With a dictionary, a collection without index (e.g. "JetGood_pt") selects all its objects
+    if selected_patterns is not None:
+        return match_patterns(var_name)
     if selected_vars is None:
         return True
     return var_name in selected_vars or re.sub(r"_\d+$", "", var_name) in selected_vars
 
 
 def keep_column(column):
-    # columns to read from the files: the selected ones, the weights and the
-    # sizes of the collections (<coll>_N)
-    if selected_vars is None:
+    # columns to read from the files: the selected ones, the inputs of the DNN,
+    # the weights and the sizes of the collections (<coll>_N)
+    if selected_vars is None and selected_patterns is None:
         return True
     name = column.replace("Run2", "")
+    if (
+        name in dnn_vars
+        or re.sub(r"_\d+$", "", name) in dnn_vars
+        or name.endswith("_N")
+        or column in [WEIGHT_COLUMN, MC_WEIGHT_COLUMN]
+    ):
+        return True
+    if selected_patterns is not None:
+        # flattened collections ("<coll>_<var>") are plotted as "<coll>_<var>_<idx>";
+        # a selected N_<coll> needs the columns of the collection
+        return (
+            match_patterns(name)
+            or any(match_patterns(f"{name}_{i}") for i in range(MAX_COLLECTION_SIZE))
+            or match_patterns(f"N_{name.split('_')[0]}")
+        )
     return (
         is_selected(name)
         or name in selected_vars_base
         or re.sub(r"_\d+$", "", name) in selected_vars_base
-        or name.endswith("_N")
-        or column in [WEIGHT_COLUMN, MC_WEIGHT_COLUMN]
     )
 
 
@@ -1154,7 +1204,7 @@ def main(lumi, era_string):
                 print("outputs", key, outputs[0].shape, outputs[0])
                 del input_variables_array, inputs_complete, outputs
 
-        # only the variables in --variables-dict (and the score of the onnx model)
+        # only the variables in --plot-variables (and the score of the onnx model)
         vars_to_plot = [v for v in vars_to_plot if is_selected(v) or v == ONNX_SCORE]
         if missing_vars:
             print(f"WARNING: skipping variables missing in some region: {missing_vars}")

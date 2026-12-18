@@ -1,0 +1,25 @@
+# Parameters to apply the trigger scale factors with the `sf_trigger` weight.
+# Produced by scripts/convert_trigger_sf_to_correctionlib.py
+trigger_scale_factors:
+  "2024":
+    file: /work/mmalucch/HH4b/synchronization/ggF/trigger_sf_2024/trigger_sf_2024.json.gz
+    corrections:
+      - name: sf_L1All
+        variable:
+          name: calojet_ht
+          collection: Jet
+      - name: sf_PFHT250
+        variable:
+          name: alljet_ht
+          collection: Jet
+      - name: sf_QuadPFJet25
+        variable:
+          name: jet_pt
+          collection: JetGood
+          index: 4
+      - name: sf_PNet2BTagMean0p55
+        variable:
+          name: atanh_btag_mean
+          collection: JetGood
+          field: btagPNetB
+          n: 2

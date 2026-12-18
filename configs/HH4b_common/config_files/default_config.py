@@ -164,10 +164,21 @@ default_config_options_dict = {
     #   "none"  : no veto, the flags are stored
     # The "synchronization" approach sets it to "jet" if not given.
     "jet_veto_map_mode": None,
-    # Synchronization approach: TrigObj filter bits required in the trigger
-    # object matching of the 4 leading-pt jets (2024-2025). None: any jet trigger
-    # object (TrigObj.id == 1) within dR < 0.4; a list of bit numbers: the
-    # trigger object must also have all these bits set in `filterBits`.
+    # Synchronization approach (2024-2025): trigger object matching of the
+    # preselection (`hh4b_presel_synchronization`):
+    #   "filters"      : per filter of the fired HLT path, >= `n_objects` trigger
+    #                    objects with the filter bit set matched to a JetGood jet
+    #                    (HT: >= 1 object, no matching). Needs
+    #                    params/trigger_object_filters.yaml merged in the parameters
+    #   "leading_jets" : the 4 leading-pt jets matched to a jet trigger object
+    #                    (with `trigger_matching_filter_bits`)
+    "trigger_matching_mode": "filters",
+    # Maximum DeltaR of the trigger object matching (synchronization approach
+    # and `trigger_object_matching`)
+    "trigger_matching_dr": 0.4,
+    # `trigger_matching_mode: "leading_jets"`: TrigObj filter bits (list of bit
+    # numbers) the matched trigger object must have in `filterBits`. None: any jet
+    # trigger object (TrigObj.id == 1).
     "trigger_matching_filter_bits": None,
 
     # ------------------------------------------------------------------
@@ -182,8 +193,8 @@ default_config_options_dict = {
     # Add the trigger scale factor's up/down variations to the output.
     "trigger_sf_variations": False,
     # Require all the selected jets (`JetGood`) to be matched to a jet trigger
-    # object within DeltaR < 0.5, the phase space in which the efficiencies are
-    # derived (PocketCoffea's `get_trigger_object_matching`).
+    # object within DeltaR < `trigger_matching_dr` (PocketCoffea's
+    # `get_trigger_object_matching`, no filter bits).
     "trigger_object_matching": False,
 
     # ------------------------------------------------------------------
@@ -213,13 +224,17 @@ default_config_options_dict = {
     # `spanet_vbf_candidates`) kept in `JetAdditionalGoodVBF` and merged into the
     # SPANet input collections.
     "max_num_jets_add_vbf": 2,
+    # SPANet inputs with the VBF analysis (no model): also save the JetGood
+    # collections (JetGood, JetGoodPtFlatten) of the Higgs/Z pairing inputs, next to
+    # the Higgs candidates (the max_num_jets_good leading in b-tag) and the VBF ones
+    "spanet_inputs_jet_good": False,
     # Field used to order the additional VBF jets, e.g. "energy" or "pt".
     "jets_add_vbf_order": "energy",
     # VBF pair fed to SPANet (`JetTotalSPANetPadded`) and to the ggF/VBF
     # discriminator (`JetGoodVBFMergedProvVBFPadded`) before the additional VBF
-    # jets, also used as the VBF pair of the categories when no model predicts it:
-    #   None                      : automatic, "leading_pt_opposite_eta" in the
-    #                               second approach, "leading_mjj" otherwise
+    # jets, in every approach (the VBF pair of the categories when no model
+    # predicts it follows instead the approach):
+    #   None                      : "leading_mjj"
     #   "leading_mjj"             : the pair leading in mjj
     #   "leading_pt_opposite_eta" : the leading-pt jet and the leading-pt jet with
     #                               eta1 * eta2 < 0

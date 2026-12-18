@@ -99,12 +99,13 @@ these differences:
 | Preselection pt | `preselection_pt_field` of the config | regressed pt (`preselection_pt_field: "pt"`) |
 | Jet veto map | event veto on `pt_default` (unless `jet_veto_map_regressed_pt`) | on the regressed pt; `jet_veto_map_mode` (default `"jet"`): `"jet"` rejects the vetoed jets in every jet selection (`select_jets`: `JetGood`, the VBF candidates, HT, the pairing and every other selected jet collection) without event veto; they stay in `Jet`, with their index and `passes_jetvetomap = False`, `"event"` vetoes the events, `"none"` applies no veto. The per-jet `Jet.passes_jetvetomap` (PocketCoffea `jet_veto_map_mask`) and event `passJetVetoMap` flags are always computed |
 | Event preselection 2022-2023 | `hh4b_presel_second_approach` | the same |
-| Event preselection 2024-2025 | ≥ 4 `JetGood` with pt > 30 GeV, ≥ 2 with pt > 30 GeV passing the UParT medium WP | `hh4b_presel_synchronization`: ≥ 4 `JetGood` with pt > 30 GeV, the 4 leading-pt ones matched to a jet trigger object (`TrigObj.id == 1`, ΔR < 0.4, plus the `filterBits` of `trigger_matching_filter_bits` if given), ≥ 2 with pt > 25 GeV passing the UParT medium WP, HT > 250 GeV |
+| Event preselection 2024-2025 | ≥ 4 `JetGood` with pt > 30 GeV, ≥ 2 with pt > 30 GeV passing the UParT medium WP | `hh4b_presel_synchronization`: ≥ 4 `JetGood` with pt > 30 GeV, trigger object matching within ΔR < `trigger_matching_dr` (default 0.4): per filter of the fired HLT path with `trigger_matching_mode: "filters"` (default, see [trigger_scale_factors.md](trigger_scale_factors.md)), the 4 leading-pt jets matched to a jet trigger object (plus the `filterBits` of `trigger_matching_filter_bits`) with `"leading_jets"`, ≥ 2 with pt > 25 GeV passing the UParT medium WP, HT > 250 GeV |
 | HT | `JetGood` with pt > 30 GeV | `JetGood` with pt > 25 GeV in 2024-2025 (`ht_jet_min_pt`), 30 GeV before |
 
 The options of the pT regression, JER, preselection pt, jet veto map pt and HT rows are forced by
-the approach (they override the values of the config file); `jet_veto_map_mode` and
-`trigger_matching_filter_bits` can be set in the config.
+the approach (they override the values of the config file); `jet_veto_map_mode`,
+`trigger_matching_mode`, `trigger_matching_dr` and `trigger_matching_filter_bits` can be set in
+the config.
 
 The synchronization config ([`configs/HH4b_synchronization`](../../HH4b_synchronization/README.md))
 runs the second approach with the $D_{HH}$ pairing and the VBF analysis, without models.

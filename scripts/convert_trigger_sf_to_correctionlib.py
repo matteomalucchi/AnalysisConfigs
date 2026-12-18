@@ -18,6 +18,12 @@ total scale factor is the product of the per-filter data/MC efficiency ratios:
 
 where err_i is the error taken from the confidence intervals of the fit.
 
+The central efficiency is taken (`--central`, or separately for data and MC with
+`--central-data`/`--central-mc`) from the measured points (`efficiency`, default)
+or from the fit (`fit`: the central values of the confidence intervals). In both
+cases the bins are the measurement bins of the efficiency curve and the error is
+the one of the confidence intervals.
+
 This script reads the curves with uproot, converts them to binned histograms and
 writes one correctionlib correction per filter, with the `systematic`
 (`nominal`, `up`, `down`) and the value of the observable as inputs.
@@ -37,6 +43,14 @@ Build the correctionlib file for the 2022_postEE trigger:
         -i /path/to/trgSFs_2022_to_2025 \
         -y 2022_postEE -o trigger_sf_2022_postEE.json.gz \
         --dump-params trigger_sf_2022_postEE.yaml
+
+Take the data efficiency from the fit and the MC one from the measured points:
+
+    python scripts/convert_trigger_sf_to_correctionlib.py \
+        -i /path/to/trgSFs_2022_to_2025/2024 -y 2024 --era inclusive \
+        --filters PFHT250 QuadPFJet25 PNet2BTagMean0p55 \
+        --central-data fit --central-mc efficiency \
+        -o trigger_sf_2024_datafit.json.gz --dump-params trigger_sf_2024_datafit.yaml
 
 Check that the conversion machinery works without any input file:
 
@@ -89,6 +103,11 @@ FILTER_VARIABLE_RULES = [
     (
         re.compile(r"HT\d+", re.IGNORECASE),
         lambda match: {"name": "alljet_ht", "collection": "Jet"},
+    ),
+    (
+        # 2024-2025 naming of the 4-jet filter, e.g. QuadPFJet25
+        re.compile(r"^Quad(PF)?Jet\d+$"),
+        lambda match: {"name": "jet_pt", "collection": "JetGood", "index": 4},
     ),
     (
         re.compile(r"^(?P<index>\d+)\D+Pt\d+$"),
@@ -327,36 +346,39 @@ def interpolate(x, points):
     )
 
 
+CENTRAL_CHOICES = ("efficiency", "fit")
+DEFAULT_CENTRAL = {"data": "efficiency", "mc": "efficiency"}
+
+
 def efficiency_and_error(eff_points, ci_points, central="efficiency"):
     '''Build the binned efficiency and its error.
 
+    One bin per point of the efficiency curve (its measurement bins, from the x
+    errors of its points: those of the confidence intervals are not the bin widths),
+    the values are taken at the x of the points.
+
     :param eff_points: points of the efficiency curve
     :param ci_points: points of the confidence intervals of the fit (can be None)
-    :param central: `efficiency` to take the central value from the efficiency
-                    curve, `fit` to take it from the fitted function stored in the
-                    confidence intervals object
+    :param central: `efficiency` to take the central value from the measured
+                    points, `fit` from the fitted function (the central values of
+                    the confidence intervals)
     :returns: tuple (edges, efficiency, error)
     '''
-    if central == "fit":
-        if ci_points is None:
+    edges, x = edges_from_points(eff_points), eff_points["x"]
+    if ci_points is None:
+        if central == "fit":
             raise Exception(
                 "The confidence intervals are needed to take the central value from the fit"
             )
-        edges = edges_from_points(ci_points)
-        x = 0.5 * (edges[:-1] + edges[1:])
-        value, error = interpolate(x, ci_points)
-        return edges, value, error
-
-    edges = edges_from_points(eff_points)
-    x = 0.5 * (edges[:-1] + edges[1:])
-    value, _ = interpolate(x, eff_points)
-    if ci_points is None:
         print(
             f"WARNING: no confidence intervals found, the error is set to 0",
             file=sys.stderr,
         )
+        value, _ = interpolate(x, eff_points)
         return edges, value, np.zeros_like(value)
-    _, error = interpolate(x, ci_points)
+    value, error = interpolate(x, ci_points)
+    if central == "efficiency":
+        value, _ = interpolate(x, eff_points)
     return edges, value, error
 
 
@@ -426,7 +448,13 @@ def build_correction(name, variable_name, edges, content_by_systematic, descript
     )
 
 
-def build_correctionset(filter_curves, year, store_efficiencies=True):
+def central_description(central):
+    '''Description of the central values, `central` = {"data": ..., "mc": ...}'''
+    names = {"efficiency": "measured points", "fit": "fit"}
+    return ", ".join(f"{label}: {names[central[label]]}" for label in ("data", "mc"))
+
+
+def build_correctionset(filter_curves, year, store_efficiencies=True, central=DEFAULT_CENTRAL):
     '''Build the CorrectionSet with one correction per filter.
 
     :param filter_curves: dictionary {filter: (variable, edges, eff_data, err_data,
@@ -434,7 +462,10 @@ def build_correctionset(filter_curves, year, store_efficiencies=True):
     :param year: data-taking period, used in the descriptions
     :param store_efficiencies: also store the data and MC efficiencies, which are
                                not used by the weight but are useful for checks
+    :param central: origin of the central efficiencies, {"data": "efficiency" or
+                    "fit", "mc": ...}, written in the descriptions
     '''
+    recipe = f" (central efficiency {central_description(central)}; error: fit confidence intervals)"
     corrections = []
     for filter_name, curves in filter_curves.items():
         variable, edges, eff_data, err_data, eff_mc, err_mc = curves
@@ -446,7 +477,7 @@ def build_correctionset(filter_curves, year, store_efficiencies=True):
                 edges,
                 scale_factors(eff_data, err_data, eff_mc, err_mc),
                 f"Data/MC efficiency ratio of the trigger filter {filter_name} "
-                f"({year}), as a function of {variable_name}",
+                f"({year}), as a function of {variable_name}" + recipe,
             )
         )
         if store_efficiencies:
@@ -465,13 +496,13 @@ def build_correctionset(filter_curves, year, store_efficiencies=True):
                             "down": efficiency - error,
                         },
                         f"Efficiency of the trigger filter {filter_name} in {label} "
-                        f"({year}), as a function of {variable_name}",
+                        f"({year}), as a function of {variable_name}" + recipe,
                     )
                 )
 
     return cs.CorrectionSet(
         schema_version=2,
-        description=f"Trigger scale factors and efficiencies per trigger filter ({year})",
+        description=f"Trigger scale factors and efficiencies per trigger filter ({year})" + recipe,
         corrections=corrections,
     )
 
@@ -488,11 +519,13 @@ def save_correctionset(correction_set, output):
     print(f"Trigger scale factors saved in {output}")
 
 
-def dump_parameters(filter_curves, year, correction_file, output):
+def dump_parameters(filter_curves, year, correction_file, output, central=DEFAULT_CENTRAL):
     '''Dump the PocketCoffea parameters to apply the scale factors'''
     lines = [
         "# Parameters to apply the trigger scale factors with the `sf_trigger` weight.",
         "# Produced by scripts/convert_trigger_sf_to_correctionlib.py",
+        f"# Central efficiency: {central_description(central)}; error: fit confidence intervals;",
+        "# bins: measurement bins of the efficiency curves.",
         "trigger_scale_factors:",
         f'  "{year}":',
         f"    file: {os.path.abspath(correction_file)}",
@@ -684,7 +717,7 @@ def convert(args):
             curves[label] = efficiency_and_error(
                 points_from_object(efficiency),
                 points_from_object(read_object(index, ci_name)) if ci_name else None,
-                central=args.central,
+                central=args.central[label],
             )
 
         edges_data, eff_data, err_data = curves["data"]
@@ -707,12 +740,18 @@ def convert(args):
             err_mc,
         )
 
+    print(f"Central efficiency: {central_description(args.central)}")
     correction_set = build_correctionset(
-        filter_curves, args.year, store_efficiencies=not args.no_efficiencies
+        filter_curves,
+        args.year,
+        store_efficiencies=not args.no_efficiencies,
+        central=args.central,
     )
     save_correctionset(correction_set, args.output)
     if args.dump_params:
-        dump_parameters(filter_curves, args.year, args.output, args.dump_params)
+        dump_parameters(
+            filter_curves, args.year, args.output, args.dump_params, central=args.central
+        )
 
 
 def selftest():
@@ -763,6 +802,26 @@ def selftest():
     assert np.allclose(edges, np.arange(20.0, 210.0, 10.0)), edges
     assert np.allclose(eff_data_binned, eff_data)
     assert np.allclose(err_data_binned, err)
+
+    # central value from the measured points or from the fit (the values of the
+    # confidence intervals), on the measurement bins of the efficiency curve (the x
+    # errors of the confidence intervals, equal to x as in the 2022-2025 files, are
+    # not used), with the error of the confidence intervals
+    class FakeCI(FakeGraph):
+        classname = "TGraphErrors"
+
+        def __init__(self, x, y, ey):
+            self._members = {"fX": x, "fY": y, "fEX": x, "fEY": ey}
+
+    fit_data = np.clip(eff_data + 0.02, 0, 1)
+    ci_err = np.full_like(x, 0.03)
+    eff_points = points_from_object(FakeGraph(x, eff_data, err, 10.0))
+    ci_points = points_from_object(FakeCI(x, fit_data, ci_err))
+    for central, expected_value in (("efficiency", eff_data), ("fit", fit_data)):
+        edges_c, value_c, error_c = efficiency_and_error(eff_points, ci_points, central)
+        assert np.allclose(edges_c, edges), (central, edges_c)
+        assert np.allclose(value_c, expected_value), central
+        assert np.allclose(error_c, ci_err), central
 
     filter_curves = {
         "1PFCentralJetTightIDPt70": (
@@ -884,13 +943,17 @@ def get_args():
     parser.add_argument("--l1-label", default=L1_LABEL, help=f"Label of the L1 efficiency objects (default: {L1_LABEL})")
     parser.add_argument("--data-prefix", default=DATA_PREFIX, help=f"Prefix of the data objects (default: {DATA_PREFIX})")
     parser.add_argument("--mc-prefix", default=MC_PREFIX, help=f"Prefix of the simulation objects (default: {MC_PREFIX})")
-    parser.add_argument("--central", default="efficiency", choices=["efficiency", "fit"], help="Take the central value of the efficiency from the measured curve or from the fitted function")
+    parser.add_argument("--central", default="efficiency", choices=CENTRAL_CHOICES, help="Central value of the data and MC efficiencies: the measured points (`efficiency`, default) or the fitted function (`fit`, the central values of the confidence intervals). The bins are always the measurement bins")
+    parser.add_argument("--central-data", default=None, choices=CENTRAL_CHOICES, help="Central value of the data efficiency, overrides --central")
+    parser.add_argument("--central-mc", default=None, choices=CENTRAL_CHOICES, help="Central value of the MC efficiency, overrides --central")
     parser.add_argument("--no-efficiencies", action="store_true", help="Store only the scale factors, not the efficiencies")
     parser.add_argument("--dump-params", default=None, help="Dump the PocketCoffea parameters in this yaml file")
     parser.add_argument("--inspect", action="store_true", help="Print the content of the input files and exit")
     parser.add_argument("--selftest", action="store_true", help="Run the self-test of the conversion and exit")
     parser.add_argument("--overwrite", action="store_true", help="Overwrite the output file if it exists")
-    return parser.parse_args()
+    args = parser.parse_args()
+    args.central = {"data": args.central_data or args.central, "mc": args.central_mc or args.central}
+    return args
 
 
 def main():

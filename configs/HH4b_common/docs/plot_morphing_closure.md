@@ -137,10 +137,13 @@ Additional outputs:
 
 ### Selecting the variables
 
-By default every column in the files is plotted. To plot only some variables, pass a Python file
-containing a dictionary in the same format as
-[`dnn_input_variables.py`](../dnn_input_variables.py). The format is
-`{name: [collection, feature, ...]}`, optionally split into `"sequential"` and `"global"`:
+By default every column in the files is plotted. To plot only some variables use
+`-pv`/`--plot-variables`, which accepts two formats.
+
+**Dictionary**: `<python_file>:<dict_name>`, a dictionary in the same format as
+[`dnn_input_variables.py`](../dnn_input_variables.py) (same syntax as `input_variables` in the
+`apply_onnx` YAML configs). The format is `{name: [collection, feature, ...]}`, optionally split
+into `"sequential"` and `"global"`:
 
 ```python
 # my_variables.py
@@ -158,14 +161,21 @@ closure_variables = OrderedDict(
 )
 ```
 
-then run with `-vf my_variables.py -vd closure_variables`. The column names are built as in
+then run with `-pv my_variables.py:closure_variables`. The column names are built as in
 `get_DNN_input_list` (`<collection>_<feature>`, or `<collection>_<feature>_<index>` for
-`collection:index`). A collection without an index selects all of its objects. Only the selected
-columns are read from the files, which saves memory. `-vf` defaults to
-`configs/HH4b_common/dnn_input_variables.py`, so a dictionary from that file can be selected with
-`-vd` alone (e.g. `-vd sig_bkg_dnn_input_variables`). The multiplicities `N_<collection>` are
-plotted only if they are in the dictionary. With `-om`, the score of the ONNX model is always
-plotted.
+`collection:index`). A collection without an index selects all of its objects. The
+multiplicities `N_<collection>` are plotted only if they are in the dictionary.
+
+**Patterns**: any other value is a comma separated list of patterns, e.g.
+`-pv '*pt*,HH_mass,N_*'`. A variable is plotted if its name (as in the output file names,
+without `Run2`, e.g. `JetGood_pt_0`, `HiggsLeading_mass`, `N_JetGood`) fully matches at least
+one pattern, either as a regex (`re.fullmatch`, e.g. `HiggsLeading_.*`, `JetGood_eta_[01]`) or
+as a shell-like wildcard (`fnmatch`, e.g. `*pt*`). Quote the value so that the shell does not
+expand the `*`.
+
+In both cases only the needed columns are read from the files, which saves memory. With `-om`,
+the inputs of the DNN are always read (but plotted only if selected) and the score of the ONNX
+model is always plotted.
 
 ## Arguments
 
@@ -175,8 +185,7 @@ plotted.
 | `-im`, `--input-mc` | `None` | MC coffea files, one per MC sample. Needed with `--mc-mode overlay/stack`. |
 | `-mm`, `--mc-mode` | `data` | `data`: only data. `overlay`: MC samples drawn as lines. `stack`: MC samples stacked on the 2b morphed data. |
 | `-ml`, `--mc-labels` | `None` | Legend labels of the MC samples, one per `-im` file. By default the label is `HH (κλ=<value>)` if the file name contains `kl-<value>`, otherwise the file name. |
-| `-vf`, `--variables-file` | `configs/HH4b_common/dnn_input_variables.py` | Python file with the dictionary of the variables to plot. |
-| `-vd`, `--variables-dict` | `None` | Name of the dictionary in `-vf` with the variables to plot. Default: plot all the variables. |
+| `-pv`, `--plot-variables` | `None` | Variables to plot: `<python_file>:<dict_name>` (dictionary as in `dnn_input_variables.py`) or comma separated regex/wildcard patterns (e.g. `'*pt*,HH_mass'`). Default: plot all the variables. See above. |
 | `--unblind` | `False` | Do not blind the score variables. By default the 4b data in the highest 20% of the score bins in the SR is blinded and ignored in the ratio, the $\chi^2$ and the pull. |
 | `-o`, `--output` | `plots_morphing_closure` (`test_morphing_closure` with `--test`) | Output directory. |
 | `--remove-first-bins` | `0` | Number of first bins of the score variables to remove, from the plots, the normalisation, the $\chi^2$, the pull and the $s/\sqrt{b}$. Only the score variables are affected. With `--norm-mode cr` the CR factors of the score variables are computed above the removed bins (same cut in CR and SR). At least one not blinded bin must be left, otherwise the script stops with an error. |
@@ -212,16 +221,22 @@ python AnalysisConfigs/scripts/plot_morphing_closure.py -i /work/$USER/HH4b/out_
 ```
 
 ```bash
+# Only the variables matching the patterns (pT of all the objects, HH mass, multiplicities)
+python AnalysisConfigs/scripts/plot_morphing_closure.py -i /work/$USER/HH4b/out_morphing/ -o plots_closure_pt \
+  -pv '*pt*,HH_mass,N_*'
+```
+
+```bash
 # Overlay two MC samples, only the variables of the sig/bkg DNN
 python AnalysisConfigs/scripts/plot_morphing_closure.py -i /work/$USER/HH4b/out/ -o plots_closure_overlay \
-  -mm overlay -im <HH_kl1_file>.coffea <HH_kl5_file>.coffea -vd sig_bkg_dnn_input_variables
+  -mm overlay -im <HH_kl1_file>.coffea <HH_kl5_file>.coffea -pv configs/HH4b_common/dnn_input_variables.py:sig_bkg_dnn_input_variables
 ```
 
 ```bash
 # Stack the MC signal on the morphed background, blinded score in SR (as plot_DNN_score.py)
 python AnalysisConfigs/scripts/plot_morphing_closure.py -i /work/$USER/HH4b/out_dnn/ -o plots_closure_stack \
   -mm stack -im /work/$USER/HH4b/out_dnn/output_GluGlutoHHto4B_kl-1p00_kt-1p00_c2-0p00_2022_postEE.coffea \
-  -ml "HH SM" -vf my_variables.py -vd closure_variables
+  -ml "HH SM" -pv my_variables.py:closure_variables
 ```
 
 ```bash

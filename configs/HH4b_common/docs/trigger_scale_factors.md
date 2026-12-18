@@ -96,7 +96,8 @@ The main options:
 | `--no-l1` | do not convert the L1 efficiency |
 | `-o` | output correctionlib file (`.json` or `.json.gz`) |
 | `--dump-params` | write the corresponding `trigger_scale_factors` parameters to this yaml file |
-| `--central` | central value from the measured curve (`efficiency`, default) or from the fit (`fit`) |
+| `--central` | central value of the data and MC efficiencies: the measured points (`efficiency`, default) or the fit (`fit`, the central values of the confidence intervals). The bins are always the measurement bins of the efficiency curve, the error always the one of the confidence intervals; the choice is written in the descriptions and in the `--dump-params` yaml |
+| `--central-data`, `--central-mc` | override `--central` for the data / MC efficiency |
 | `--nano-version` | override the NanoAOD version looked up from `-y` |
 | `--inspect` | print the content of the input files and exit |
 | `--selftest` | run the self-test of the conversion (no input file needed) and exit |
@@ -184,9 +185,21 @@ config_options_dict |= {
 | --- | --- | --- |
 | `trigger_sf` | `False` | Apply the `sf_trigger` weight. Needs the `trigger_scale_factors.yaml` parameters and the correctionlib file of the era. |
 | `trigger_sf_variations` | `False` | Store the `sf_triggerUp`/`sf_triggerDown` variations. |
-| `trigger_object_matching` | `False` | Require all the selected jets (`JetGood`) to be matched to a jet trigger object within $\Delta R < 0.5$. |
+| `trigger_object_matching` | `False` | Require all the selected jets (`JetGood`) to be matched to a jet trigger object within $\Delta R <$ `trigger_matching_dr` (default 0.4). |
+| `trigger_matching_dr` | `0.4` | Maximum $\Delta R$ of the trigger object matching. |
+| `trigger_matching_mode` | `"filters"` | Matching of the synchronization approach preselection: `"filters"` (per-filter, see below) or `"leading_jets"`. |
 
-These options are wired in `VBF_HH4b_config.py`. To use them in another configuration, merge the
+These options are wired in `VBF_HH4b_config.py`, where `TRIGGER_SF = True` (top of the file)
+turns on the `sf_trigger` weight for every option set (it overrides `trigger_sf`;
+`TRIGGER_SF_VARIATIONS`, if not `None`, overrides `trigger_sf_variations`). The config stops with
+an error if a year in `year` has no `trigger_scale_factors` block or its correctionlib file does
+not exist. The 2024 block of `trigger_scale_factors.yaml` uses
+`trigger_sf_2024_datafit.json.gz` (filters `L1All`, `PFHT250`, `QuadPFJet25`,
+`PNet2BTagMean0p55`): data efficiency from the fit, MC efficiency from the measured points, the
+same file as the synchronization with Marina's tree
+(`configs/HH4b_synchronization/params/trigger_scale_factors_2024_datafit.yaml`).
+
+To use them in another configuration, merge the
 parameters, add the weight and the preselection, and register the module for the workers:
 
 ```python
@@ -242,11 +255,23 @@ the scale factors are valid only in this phase space. `trigger_object_matching` 
 preselection PocketCoffea's `get_trigger_object_matching` cut:
 
 ```python
-get_trigger_object_matching(collection="JetGood", trigger_object_id="Jet", dr_max=0.5)
+get_trigger_object_matching(collection="JetGood", trigger_object_id="Jet", dr_max=0.4)
 ```
 
-Every selected jet must have a jet trigger object (`TrigObj.id == 1`) within $\Delta R < 0.5$. The
-matching does not use the filter bits. To require only a minimum number of matched jets, pass
+Every selected jet must have a jet trigger object (`TrigObj.id == 1`) within $\Delta R <$
+`trigger_matching_dr` (default 0.4). The matching does not use the filter bits.
+
+The matching of the efficiency measurement is instead done **per filter**: an HLT path is matched
+if it fired and, for each of its filters (`type:bit:n_objects:threshold:name` in
+`params/trigger_object_filters.yaml`, keyed by NanoAOD version), at least `n_objects` trigger
+objects of that type with the filter bit set in `TrigObj_filterBits` have a selected jet
+(`JetGood`) within $\Delta R <$ `trigger_matching_dr`; for the HT filters at least one trigger
+object with the bit set is required, without matching. In 2024-2025
+(`HLT_PFHT250_QuadPFJet25_PNet2BTagMean0p55`): ≥ 4 objects of `4PFCentralJetTightIDPt25` (bit 34)
+and ≥ 2 of `PFCentralJetPt25PNet2BTagMean0p55` (bit 35). It is `trigger_filter_matching` in
+`custom_cut_functions_common.py`, the cut of the synchronization approach preselection
+(`trigger_matching_mode: "filters"`, needs the yaml merged in the parameters). The
+synchronization workflows save it as `pass_trigger_filter_matching`. To require only a minimum number of matched jets, pass
 `min_matched=N`; to flag the matched jets instead of cutting on the event, use
 `pocket_coffea.lib.triggers.trigger_object_matching_mask` in the workflow (see the "Trigger object
 matching" recipe of the PocketCoffea documentation).
@@ -255,8 +280,10 @@ matching" recipe of the PocketCoffea documentation).
 
 - Some confidence intervals are essentially zero (e.g. the MC one of `L1All`), so those filters
   have a one-sided uncertainty; this looks like a degenerate fit in the measurement.
-- The central value is taken from the measured curve and the error from the fit;
-  `--central fit` takes both from the fit, which may be preferable in the noisy turn-on.
+- By default the central value is taken from the measured points and the error from the fit;
+  `--central-data fit` / `--central-mc fit` take the central value from the fit, which may be
+  preferable in the noisy turn-on (Marina's 2024 tree uses the fit for data and the measured
+  points for MC). Several 2024 fits have a non-zero status or a large chi2/ndf.
 - To check: that the L1 efficiency measured in $t\bar{t}$ 1-lepton events applies to the HH4b
   selection, and that the matching of *all* the selected jets (rather than at least four) is the
   one used in the efficiency measurement.

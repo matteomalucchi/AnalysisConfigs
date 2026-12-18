@@ -10,6 +10,7 @@ from pocket_coffea.parameters import defaults
 from pocket_coffea.parameters.cuts import passthrough
 from pocket_coffea.parameters.histograms import *
 from pocket_coffea.utils.configurator import Configurator
+from pocket_coffea.lib.calibrators.common import JetsCalibrator,METCalibrator
 
 import configs.HH4b_common.custom_cuts_common as cuts
 import configs.HH4b_common.trigger_sf as trigger_sf
@@ -66,6 +67,45 @@ year = ["2024"]
 # year = ["2025"]
 # year = ["2022_postEE"]
 
+# Trigger scale factor: `sf_trigger` weight (simulated events only), with the
+# `trigger_scale_factors` parameters of HH4b_common/params/trigger_scale_factors.yaml
+# (2024: data efficiency from the fit, MC efficiency from the measured points, as in
+# configs/HH4b_synchronization/HH4b_synchronization_marina.py). Overrides the
+# `trigger_sf` option of the config options; the correctionlib file of every year in
+# `year` must exist. TRIGGER_SF_VARIATIONS: also store the up/down variations
+# (None: keep the `trigger_sf_variations` option).
+TRIGGER_SF = True
+TRIGGER_SF_VARIATIONS = None
+
+# Optional overrides of the settings above from the config options file, so that
+# an options file fixes its own year and running mode and the template does not
+# have to be edited by hand, e.g.
+#   "vbf_config_overrides": {"year": ["2025"], "SPANET_TRAINING": True,
+#                            "TRAIN_BKG_MORPHING": False, "TRAIN_SB_CLASSIFIER": False,
+#                            "TRIGGER_SF": False}
+# The key is removed from the options passed to the workflow.
+VBF_CONFIG_OVERRIDABLE = (
+    "BASELINE",
+    "VBF_REGIONS",
+    "SIGNAL_REGION",
+    "ZZ_ZH_HZ_REGIONS",
+    "SPANET_TRAINING",
+    "DATA_SCULPTING",
+    "TRAIN_BKG_MORPHING",
+    "APPLY_BKG_MORPHING",
+    "TRAIN_SB_CLASSIFIER",
+    "year",
+    "TRIGGER_SF",
+    "TRIGGER_SF_VARIATIONS",
+)
+for _name, _value in (config_options_dict.pop("vbf_config_overrides", None) or {}).items():
+    if _name not in VBF_CONFIG_OVERRIDABLE:
+        raise ValueError(
+            f"vbf_config_overrides: {_name} cannot be overridden "
+            f"(allowed: {', '.join(VBF_CONFIG_OVERRIDABLE)})"
+        )
+    globals()[_name] = _value
+
 ##########################################################################
 
 
@@ -80,6 +120,9 @@ parameters = defaults.merge_parameters_from_files(
     default_parameters,
     f"{localdir}/../HH4b_common/params/object_preselection_{config_options_dict['approach']}_approach.yaml",
     f"{localdir}/../HH4b_common/params/triggers.yaml",
+    # filters of the HLT paths: per-filter trigger object matching of the
+    # synchronization approach preselection (`trigger_matching_mode: "filters"`)
+    f"{localdir}/../HH4b_common/params/trigger_object_filters.yaml",
     f"{localdir}/../HH4b_common/params/trigger_scale_factors.yaml",
     f"{localdir}/../HH4b_common/params/variations.yaml",
     f"{localdir}/../HH4b_common/params/btagging_multipleWP.yaml",
@@ -87,6 +130,23 @@ parameters = defaults.merge_parameters_from_files(
     f"{localdir}/../HH4b_common/params/jets_calibration_regression_json.yaml",
     update=True,
 )
+
+config_options_dict["trigger_sf"] = TRIGGER_SF
+if TRIGGER_SF_VARIATIONS is not None:
+    config_options_dict["trigger_sf_variations"] = TRIGGER_SF_VARIATIONS
+if config_options_dict["trigger_sf"]:
+    for y in year:
+        if y not in parameters.trigger_scale_factors:
+            raise ValueError(
+                f"trigger_sf: no trigger scale factors for {y} in "
+                "HH4b_common/params/trigger_scale_factors.yaml (set TRIGGER_SF = False)"
+            )
+        if not os.path.exists(parameters.trigger_scale_factors[y].file):
+            raise FileNotFoundError(
+                f"trigger_sf: correctionlib file of {y} not found: "
+                f"{parameters.trigger_scale_factors[y].file} (produce it with "
+                "scripts/convert_trigger_sf_to_correctionlib.py or set TRIGGER_SF = False)"
+            )
 
 if config_options_dict["save_chunk"]:
     config_options_dict["dump_columns_as_arrays_per_chunk"] = config_options_dict[
@@ -168,6 +228,12 @@ sample_data_jme_list = ["DATA_JetMET_HH4bResolved"]
 
 sample_data_parkinghh_list = ["DATA_ParkingHH"]
 
+# 2024 data of the mass sculpting studies (DATA_SCULPTING): a few files of every
+# 2024 ParkingHH era (5.5% of the files of each era, evenly spaced), about the
+# events of era I alone (~29M skimmed events, estimated from the metadata of
+# DATA_ParkingHH_HH4bResolved_skimmed_pnfs_redirector.json), one dataset per era
+sample_data_mass_sculpting_list = ["DATA_ParkingHH_MassSculpting"]
+
 # Years in which each group of samples exists in the skimmed dataset JSONs
 # (JetMET and ParkingHH cover complementary eras of 2023_preBPix: Cv1-2 / Cv3-4)
 ALL_RUN3_YEARS = [
@@ -191,12 +257,24 @@ sample_groups_years = {
         sample_data_parkinghh_list,
         ["2023_preBPix", "2023_postBPix", "2024"],
     ),
+    "data_mass_sculpting": (sample_data_mass_sculpting_list, ["2024"]),
 }
 
 # Groups of samples to process depending on the running mode
 sample_groups = []
-if APPLY_BKG_MORPHING or TRAIN_BKG_MORPHING or DATA_SCULPTING:
+if APPLY_BKG_MORPHING or TRAIN_BKG_MORPHING:
     sample_groups += ["data_jme", "data_parkinghh"]
+elif DATA_SCULPTING:
+    # mass sculpting: in 2024 the reduced sample of all the eras, not the whole
+    # ParkingHH data (the samples are selected for all the years at once)
+    if "2024" in year and any(y.startswith("2023") for y in year):
+        raise ValueError(
+            "DATA_SCULPTING: run 2024 (DATA_ParkingHH_MassSculpting) separately "
+            "from 2023 (DATA_ParkingHH)"
+        )
+    sample_groups += ["data_jme"] + (
+        ["data_mass_sculpting"] if "2024" in year else ["data_parkinghh"]
+    )
 if TRAIN_SB_CLASSIFIER:
     sample_groups += ["official_ggF", "VBF"] + (
         ["ZZ_ZH"] if ZZ_ZH_HZ_REGIONS else []
@@ -280,11 +358,15 @@ column_list = []
 
 # Add SPANet training inputs
 if not config_options_dict["spanet"] and not config_options_dict["run2"]:
-    if not config_options_dict["vbf_analysis"]:
+    # JetGood inputs (Higgs/Z pairing): also with the VBF analysis when
+    # `spanet_inputs_jet_good` is set, to produce both kinds of inputs at once
+    if not config_options_dict["vbf_analysis"] or config_options_dict.get(
+        "spanet_inputs_jet_good", False
+    ):
         column_list += get_columns_list(
             SPANET_TRAINING_DEFAULT_COLUMNS_BTWP, not config_options_dict["save_chunk"]
         )
-    else:
+    if config_options_dict["vbf_analysis"]:
         column_list += get_columns_list(
             with_fw_momenta_columns(
                 SPANET_VBF_TRAINING_DEFAULT_COLUMNS_BTWP, # SPANET_VBF_TRAINING_JET_TOTAL_COLUMNS
@@ -451,6 +533,7 @@ cfg = Configurator(
             f"{localdir}/../HH4b_common/datasets/background_ZZ_ZH_private_skimmed_22EE_23_24_hadd.json",
             f"{localdir}/../HH4b_common/datasets/DATA_JetMET_HH4bResolved_skimmed_pnfs_redirector.json",
             f"{localdir}/../HH4b_common/datasets/DATA_ParkingHH_HH4bResolved_skimmed_pnfs_redirector.json",
+            f"{localdir}/../HH4b_common/datasets/DATA_ParkingHH_2024_MassSculpting_skimmed_pnfs_redirector.json",
         ],
         "filter": {
             "samples": sample_list,
@@ -474,7 +557,7 @@ cfg = Configurator(
         },
         "bysample": bysample_bycategory_weight_dict,
     },
-    # calibrators=[JetsCalibrator],
+    calibrators=[JetsCalibrator, METCalibrator],
     variations={
         "weights": {
             "common": {

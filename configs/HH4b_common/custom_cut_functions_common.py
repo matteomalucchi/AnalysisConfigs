@@ -159,6 +159,16 @@ def hh4b_presel_era_dependent_cuts(
     return ak.where(ak.is_none(mask), False, mask)
 
 
+def any_within_dr(objects, others, dr_max):
+    """Per-object mask: True if at least one object of `others` is within
+    dR < `dr_max` of the object of `objects` (same event)."""
+    pairs = ak.cartesian({"a": objects, "b": others}, axis=1, nested=True)
+    deta = pairs["a"].eta - pairs["b"].eta
+    dphi = (pairs["a"].phi - pairs["b"].phi + np.pi) % (2 * np.pi) - np.pi
+    dr2 = deta**2 + dphi**2
+    return ak.fill_none(ak.any(dr2 < dr_max**2, axis=2), False)
+
+
 def matched_trigger_objects(
     jets, trigobjs, dr_max=0.4, trigobj_id=1, filter_bits=None
 ):
@@ -171,11 +181,61 @@ def matched_trigger_objects(
         for bit in filter_bits:
             bits |= 1 << int(bit)
         trigobjs = trigobjs[(trigobjs.filterBits & bits) == bits]
-    pairs = ak.cartesian({"jet": jets, "obj": trigobjs}, axis=1, nested=True)
-    deta = pairs["jet"].eta - pairs["obj"].eta
-    dphi = (pairs["jet"].phi - pairs["obj"].phi + np.pi) % (2 * np.pi) - np.pi
-    dr2 = deta**2 + dphi**2
-    return ak.fill_none(ak.any(dr2 < dr_max**2, axis=2), False)
+    return any_within_dr(jets, trigobjs, dr_max)
+
+
+# event-level trigger object types: >= 1 object passing the filter, no matching
+EVENT_LEVEL_TRIGGER_OBJECTS = ("HT", "MHT", "MET")
+
+
+def get_trigger_filters(processor_params, year):
+    """{HLT path of `year` without `HLT_`: [(type, bit, n_objects)]}, from the filters
+    `type:bit:n_objects:threshold:name` of the `trigger_object_filters` parameters
+    (params/trigger_object_filters.yaml) of the NanoAOD version of the year."""
+    nano_version = processor_params.default_nano_version[year]
+    filters = processor_params.get("trigger_object_filters", {}).get(nano_version)
+    if filters is None:
+        raise ValueError(
+            f"No trigger_object_filters for {nano_version} ({year}): merge "
+            "configs/HH4b_common/params/trigger_object_filters.yaml in the parameters."
+        )
+    out = {}
+    paths = {t for trgs in processor_params.HLT_triggers[year].values() for t in trgs}
+    for path in sorted(paths):
+        if f"HLT_{path}" not in filters:
+            raise ValueError(f"No filters of HLT_{path} for {nano_version} ({year}).")
+        out[path] = []
+        for f in filters[f"HLT_{path}"]:
+            obj_type, bit, n_objects, _, _ = str(f).split(":", 4)
+            out[path].append((obj_type, int(bit), int(n_objects)))
+    return out
+
+
+def trigger_filter_matching(events, jets, filters_by_path, dr_max=0.4):
+    """Per-filter trigger object matching of the trigger efficiency measurement: a
+    path of `filters_by_path` (`get_trigger_filters`) is matched if it fired and, for
+    each filter, >= `n_objects` trigger objects of its type with its bit set in
+    `filterBits` have a jet of `jets` within dR < `dr_max` (HT/MHT/MET: >= 1 trigger
+    object with the bit set). Returns a numpy bool array: any path matched."""
+    from pocket_coffea.lib.triggers import TRIGGER_OBJECT_IDS
+
+    trigobjs = events.TrigObj
+    bits = ak.values_astype(trigobjs.filterBits, np.int64)
+    out = np.zeros(len(events), dtype=bool)
+    for path, filters in filters_by_path.items():
+        if path not in events.HLT.fields:
+            continue
+        matched = events.HLT[path]
+        for obj_type, bit, n_objects in filters:
+            is_type = trigobjs.id == TRIGGER_OBJECT_IDS[obj_type]
+            passing = trigobjs[((bits >> bit) & 1 == 1) & is_type]
+            if obj_type in EVENT_LEVEL_TRIGGER_OBJECTS:
+                n_found, n_objects = ak.num(passing, axis=1), 1
+            else:
+                n_found = ak.sum(any_within_dr(passing, jets, dr_max), axis=1)
+            matched = matched & (n_found >= n_objects)
+        out |= ak.to_numpy(ak.fill_none(matched, False))
+    return out
 
 
 def hh4b_presel_second_approach_cuts(
@@ -186,7 +246,8 @@ def hh4b_presel_second_approach_cuts(
     `params["presel_by_year"]` holds the cuts of each year ("2022", "2023",
     "2024", "2025"). Each one requires, on the `JetGood` jets (|eta| < 2.5,
     tight ID, see the object preselection):
-      - no leptons and >= 4 jets with pt above `pt_jets` (pt ordered)
+      - no leptons (unless `params["lepton_veto"]` is False) and >= 4 jets with
+        pt above `pt_jets` (pt ordered)
       - >= `nbtag` jets with pt > `btag_min_pt` passing the `btag_wp` working point
         of the year's b-tag algorithm (generic `btagB` field: PNet in 2022-2023,
         UParT in 2024-2025)
@@ -195,16 +256,18 @@ def hh4b_presel_second_approach_cuts(
         `threshold`
       - if `ht` is given, HT (sum of the pt of the jets with pt > `jet_min_pt`)
         above `min`
-      - if `trigger_matching` is given, each of the `n_jets` leading-pt jets
-        matched to a trigger object (`matched_trigger_objects`)
+      - if `trigger_matching` is given, the trigger object matching within
+        dR < `dr_max`: with `mode: "filters"` the per-filter matching of all the
+        JetGood jets (`trigger_filter_matching`), otherwise each of the `n_jets`
+        leading-pt jets matched to a trigger object (`matched_trigger_objects`)
     With `params["no_btag"]` the b-tag requirements are dropped.
     """
     presel = params["presel_by_year"][year.split("_")[0]]
     pt_type = params["pt_type"]
 
-    at_least_four_jets = mask_num_jets(events, params, **kwargs)
-    lepton_veto_mask = lepton_veto(events, params, **kwargs)
-    mask_4jet_nolep = at_least_four_jets & lepton_veto_mask
+    mask_4jet_nolep = mask_num_jets(events, params, **kwargs)
+    if params.get("lepton_veto", True):
+        mask_4jet_nolep = mask_4jet_nolep & lepton_veto(events, params, **kwargs)
     # convert false to None
     mask_4jet_nolep_none = ak.mask(mask_4jet_nolep, mask_4jet_nolep)
 
@@ -223,7 +286,15 @@ def hh4b_presel_second_approach_cuts(
         mask = mask & (ht > ht_cut["min"])
 
     trigger_matching = presel.get("trigger_matching")
-    if trigger_matching:
+    if trigger_matching and trigger_matching.get("mode") == "filters":
+        # all the JetGood jets (the b-tag filter ones are not always the leading ones)
+        mask = mask & trigger_filter_matching(
+            events,
+            events.JetGood,
+            get_trigger_filters(processor_params, year),
+            dr_max=trigger_matching["dr_max"],
+        )
+    elif trigger_matching:
         leading = jets_pt_order[:, : trigger_matching["n_jets"]]
         matched = matched_trigger_objects(
             leading,

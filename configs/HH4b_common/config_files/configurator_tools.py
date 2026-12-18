@@ -852,6 +852,8 @@ def define_preselection(options):
                 pt_type,
                 no_btag=no_btag,
                 filter_bits=options.get("trigger_matching_filter_bits"),
+                dr_max=options.get("trigger_matching_dr", 0.4),
+                matching_mode=options.get("trigger_matching_mode", "filters"),
             )
         ]
     elif is_second_like(options["approach"]):
@@ -896,13 +898,14 @@ def define_preselection(options):
         )
 
     # Match all the selected jets to a jet trigger object (TrigObj.id == 1) within
-    # DeltaR < 0.5: the trigger efficiencies (and therefore the scale factors) are
-    # derived in this phase space. See
+    # DeltaR < `trigger_matching_dr` (default 0.4). See
     # `pocket_coffea.lib.cut_functions.get_trigger_object_matching`.
     if options.get("trigger_object_matching", False):
         preselection.append(
             get_trigger_object_matching(
-                collection="JetGood", trigger_object_id="Jet", dr_max=0.5
+                collection="JetGood",
+                trigger_object_id="Jet",
+                dr_max=options.get("trigger_matching_dr", 0.4),
             )
         )
 
