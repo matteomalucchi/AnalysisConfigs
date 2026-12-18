@@ -77,6 +77,10 @@ year = ["2024"]
 TRIGGER_SF = True
 TRIGGER_SF_VARIATIONS = None
 
+# Parameter files of configs/HH4b_common/params merged after the default ones,
+# e.g. ["object_preselection_JetVBF_no_btag_cut.yaml"]
+EXTRA_PARAMETER_FILES = []
+
 # Optional overrides of the settings above from the config options file, so that
 # an options file fixes its own year and running mode and the template does not
 # have to be edited by hand, e.g.
@@ -97,6 +101,7 @@ VBF_CONFIG_OVERRIDABLE = (
     "year",
     "TRIGGER_SF",
     "TRIGGER_SF_VARIATIONS",
+    "EXTRA_PARAMETER_FILES",
 )
 for _name, _value in (config_options_dict.pop("vbf_config_overrides", None) or {}).items():
     if _name not in VBF_CONFIG_OVERRIDABLE:
@@ -128,6 +133,7 @@ parameters = defaults.merge_parameters_from_files(
     f"{localdir}/../HH4b_common/params/btagging_multipleWP.yaml",
     f"{localdir}/../HH4b_common/params/btagging_sampleGroups.yaml",
     f"{localdir}/../HH4b_common/params/jets_calibration_regression_json.yaml",
+    *[f"{localdir}/../HH4b_common/params/{f}" for f in EXTRA_PARAMETER_FILES],
     update=True,
 )
 

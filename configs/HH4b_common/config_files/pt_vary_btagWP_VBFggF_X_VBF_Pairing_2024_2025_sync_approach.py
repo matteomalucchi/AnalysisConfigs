@@ -37,6 +37,8 @@ config_options_dict |= {
     "vbf_presel": False,
     "which_vbf_quark": "with_mothers_children",
     "max_num_jets_add_vbf": 3,
+    # additional VBF candidates ordered by pt, as the pair and the candidates
+    "jets_add_vbf_order": "pt",
     "save_chunk": "root://t3dcachedb03.psi.ch:1094//pnfs/psi.ch/cms/trivcat/store/user/mmalucch/out_hh4b/VBF/11_10_01_14_02_01_out_ggf_vbf_zz_zh_DATA_spanet_input_AllKlambda_X_VBF_Pairing_2024_2025_sync_approach/parquet_files/",
     "vbf_config_overrides": {
         "year": ["2024", "2025"],
@@ -47,5 +49,7 @@ config_options_dict |= {
         "TRAIN_SB_CLASSIFIER": False,
         "APPLY_BKG_MORPHING": False,
         "TRIGGER_SF": False,
+        # no b-tag veto on the VBF candidates (the other JetVBF cuts stay)
+        "EXTRA_PARAMETER_FILES": ["object_preselection_JetVBF_no_btag_cut.yaml"],
     },
 } | onnx_model_dict

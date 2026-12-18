@@ -1,0 +1,6 @@
+# Merged after the object preselection of the approach (EXTRA_PARAMETER_FILES of
+# VBF_HH4b_config.py): no b-tag veto on the VBF jet candidates (JetVBF), e.g. for
+# the SPANet inputs of the Higgs/Z + VBF pairing. The other JetVBF cuts stay.
+object_preselection:
+  JetVBF:
+    max_btag_wp: null

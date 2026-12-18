@@ -144,7 +144,8 @@ def custom_jet_selection(
     )
 
     obj_param = params_copy.object_preselection[jet_type_obj_presel]
-    if "max_btag_wp" in obj_param.keys():
+    # a null max_btag_wp (e.g. set by a later parameter file) means no b-tag veto
+    if obj_param.get("max_btag_wp") is not None:
         btag_threshold = get_btag_working_points(params, year)[obj_param["max_btag_wp"]]
         mask = mask & (events_copy[jet_type_default].btagB < btag_threshold)
     if "dr_jet" in obj_param.keys():
