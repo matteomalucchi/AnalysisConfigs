@@ -1867,27 +1867,28 @@ class HH4bCommonProcessor(BaseProcessorABC):
         )
 
     def vbf_pair_definition(self):
-        """Definition of the VBF pair among the VBF candidates, used both for the
-        pair fed to the models (SPANet and ggF/VBF discriminator inputs) and for
-        the fallback VBF pair of the categories, so that the two always agree.
-
-        With `spanet_vbf_candidates` = None (default) it follows the approach:
-        "leading_pt_opposite_eta" in the second approach, "leading_mjj"
-        otherwise. An explicit value overrides it (e.g. to apply a model trained
-        with the other definition)."""
-        definition = self.spanet_vbf_candidates
-        if definition is None:
-            definition = (
-                "leading_pt_opposite_eta"
-                if is_second_like(self.approach)
-                else "leading_mjj"
-            )
+        """Definition of the VBF pair fed to the models (SPANet and ggF/VBF
+        discriminator inputs, first two jets of `JetGoodVBFMergedProvVBFPadded`),
+        among the VBF candidates without b-tag veto: "leading_mjj" in every
+        approach, unless `spanet_vbf_candidates` says otherwise."""
+        definition = self.spanet_vbf_candidates or "leading_mjj"
         if definition not in VBF_PAIR_DEFINITIONS:
             raise ValueError(
                 f"Unknown spanet_vbf_candidates '{definition}'. "
                 f"Choose one of {list(VBF_PAIR_DEFINITIONS)} or None (automatic)."
             )
         return definition
+
+    def approach_vbf_pair_definition(self):
+        """Definition of the VBF pair of the categories when no model predicts
+        it (`JetGoodVBFSelectedPair`), among the VBF candidates with the b-tag
+        veto of the approach: "leading_pt_opposite_eta" in the second and
+        synchronization approaches, "leading_mjj" otherwise."""
+        return (
+            "leading_pt_opposite_eta"
+            if is_second_like(self.approach)
+            else "leading_mjj"
+        )
 
     def spanet_vbf_pair(self):
         """VBF pair fed to SPANet together with the additional VBF jets, with the
@@ -2060,11 +2061,11 @@ class HH4bCommonProcessor(BaseProcessorABC):
         if jet_vbf_higgs_model is not None:
             return jet_vbf_higgs_model
 
-        # same definition as the pair fed to the models (`vbf_pair_definition`):
-        # leading-pt / opposite-eta pair in the second approach, leading mjj
-        # otherwise
+        # pair of the approach (`approach_vbf_pair_definition`): leading-pt /
+        # opposite-eta pair in the second and synchronization approaches, leading
+        # mjj otherwise, among the candidates with the b-tag veto
         return order_jet_pair_by_energy(
-            VBF_PAIR_DEFINITIONS[self.vbf_pair_definition()][1](
+            VBF_PAIR_DEFINITIONS[self.approach_vbf_pair_definition()][1](
                 self.events, "JetGoodVBFCandidates"
             )
         )

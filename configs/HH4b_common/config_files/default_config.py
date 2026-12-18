@@ -232,9 +232,9 @@ default_config_options_dict = {
     "jets_add_vbf_order": "energy",
     # VBF pair fed to SPANet (`JetTotalSPANetPadded`) and to the ggF/VBF
     # discriminator (`JetGoodVBFMergedProvVBFPadded`) before the additional VBF
-    # jets, also used as the VBF pair of the categories when no model predicts it:
-    #   None                      : automatic, "leading_pt_opposite_eta" in the
-    #                               second approach, "leading_mjj" otherwise
+    # jets, in every approach (the VBF pair of the categories when no model
+    # predicts it follows instead the approach):
+    #   None                      : "leading_mjj"
     #   "leading_mjj"             : the pair leading in mjj
     #   "leading_pt_opposite_eta" : the leading-pt jet and the leading-pt jet with
     #                               eta1 * eta2 < 0
