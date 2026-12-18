@@ -1815,37 +1815,45 @@ class HH4bCommonProcessor(BaseProcessorABC):
 
     def define_vbf_pair_collections(self):
         """
-        VBF candidates from `JetGoodVBFCandidates`, shared by the resolved and the
+        VBF collections out of the VBF candidates, shared by the resolved and the
         boosted VBF workflows:
 
-        - the VBF pair of `vbf_pair_definition`, i.e. only one of
-          `JetGoodVBFLeadingMjj` (the pair leading in mjj, ordered by energy) or
-          `JetGoodVBFLeadingPtOppositeEta` (the leading-pt jet and the leading-pt
-          jet in the opposite eta hemisphere, eta1 * eta2 < 0, ordered by pt)
-        - `JetAdditionalGoodVBF`: the candidates left over by the pair chosen with
-          `spanet_vbf_candidates`, ordered by `jets_add_vbf_order` and padded to
+        - the pair fed to SPANet, `spanet_vbf_pair`, of `vbf_pair_definition`,
+          i.e. only one of `JetGoodVBFLeadingMjj` (the pair leading in mjj,
+          ordered by energy) or `JetGoodVBFLeadingPtOppositeEta` (the leading-pt
+          jet and the leading-pt jet in the opposite eta hemisphere,
+          eta1 * eta2 < 0, ordered by pt), among `JetGoodVBFCandidatesNoBtagVeto`
+        - `JetAdditionalGoodVBF`: the candidates without b-tag veto left over by
+          that pair, ordered by `jets_add_vbf_order` and padded to
           `max_num_jets_add_vbf`
-        - `JetGoodVBFMergedProvVBFPadded`: the VBF jets fed to SPANet, the
-          `2 + max_num_jets_add_vbf` jets of `JetGoodVBFCandidatesNoBtagVeto`
-          leading in pt (no b-tag veto, no pair chosen), ordered by pt, with
-          `provenance` = `provenance_vbf`: SPANet chooses the VBF pair among them
+        - `JetGoodVBFMergedProvVBFPadded`: that pair followed by the additional
+          jets, with `provenance` = `provenance_vbf`, i.e. the VBF jets fed to
+          SPANet (as in the older trainings, without the b-tag veto of `JetVBF`)
+        - `JetGoodVBFPair`: the VBF pair of the approach among
+          `JetGoodVBFCandidates` (with the b-tag veto of `JetVBF`), ordered by
+          pt: the VBF jets of the categories when no pairing model is applied
         """
         # only the pair of `vbf_pair_definition` is used: build only that one
         name, pair_function = VBF_PAIR_DEFINITIONS[self.vbf_pair_definition()]
-        self.events[name] = pair_function(self.events, "JetGoodVBFCandidates")
 
+        # VBF pair of the approach, with the b-tag veto
+        self.events[VBF_TRAINING_JET_COLL] = order_jet_pair_by_pt(
+            pair_function(self.events, "JetGoodVBFCandidates")
+        )
+
+        # pair fed to SPANet, without the b-tag veto
+        self.events[name] = pair_function(
+            self.events, "JetGoodVBFCandidatesNoBtagVeto"
+        )
         spanet_vbf_pair = self.spanet_vbf_pair()
         pair_idx = spanet_vbf_pair.index[~ak.is_none(spanet_vbf_pair.pt, axis=1)]
-
-        # the VBF pair of the approach (with the b-tag veto of JetVBF), ordered by
-        # pt: the VBF jets of the categories when no pairing model is applied
-        self.events[VBF_TRAINING_JET_COLL] = order_jet_pair_by_pt(spanet_vbf_pair)
 
         # get additional good VBF jets, ordered and padded
         self.select_jets_not_from_idx(
             "JetAdditionalGoodVBF",
             ak.concatenate([self.events.JetGoodClip.index, pair_idx], axis=1),
             order_by=self.jets_add_vbf_order,
+            apply_max_btag_wp=False,
         )
         self.events["JetAdditionalGoodVBF"] = ak.pad_none(
             self.events["JetAdditionalGoodVBF"],
@@ -1855,11 +1863,8 @@ class HH4bCommonProcessor(BaseProcessorABC):
         )
 
         padded = add_fields(
-            ak.pad_none(
-                self.events["JetGoodVBFCandidatesNoBtagVeto"],
-                2 + self.max_num_jets_add_vbf,
-                axis=1,
-                clip=True,
+            ak.concatenate(
+                [spanet_vbf_pair, self.events["JetAdditionalGoodVBF"]], axis=1
             ),
             "all",
         )
@@ -1943,16 +1948,28 @@ class HH4bCommonProcessor(BaseProcessorABC):
 
         `JetGoodProvHiggsPadded` holds the jets of the Higgs pairing (SPANet,
         when available). `JetGoodVBFMergedProvVBFPadded` holds, as in the SPANet
-        inputs, the `2 + max_num_jets_add_vbf` jets leading in pt among the jets
-        left over by the Higgs pairing that pass `JetVBF` without its b-tag veto,
-        with the mjj, deta and centrality of its first two jets.
+        inputs, the pair of `vbf_pair_definition` among the jets left over by the
+        Higgs pairing that pass `JetVBF` without its b-tag veto, followed by the
+        additional ones, ordered according to `jets_add_vbf_order` and padded to
+        `max_num_jets_add_vbf`, together with the mjj, deta and centrality of the
+        pair.
         """
         jet_higgs = self.events.JetGoodFromHiggsOrdered
 
-        # VBF pair out of the jets left over by the Higgs pairing, with the
+        # VBF pair out of the jets left over by the Higgs pairing that pass
+        # JetVBF without its b-tag veto (as in the SPANet inputs), with the
         # definition of `vbf_pair_definition` (the only one used)
+        self.select_jets_not_from_idx(
+            "JetGoodVBFCandidatesNoBtagVeto",
+            jet_higgs.index,
+            order_by="pt",
+            apply_max_btag_wp=False,
+        )
         name, pair_function = VBF_PAIR_DEFINITIONS[self.vbf_pair_definition()]
-        self.events[name] = pair_function(self.events, "JetGoodVBFCandidates")
+        self.events[name] = pair_function(
+            self.events, "JetGoodVBFCandidatesNoBtagVeto"
+        )
+        jet_vbf_pair = self.spanet_vbf_pair()
 
         # Higgs jets with the provenance of the Higgs
         padded_higgs = add_fields(
@@ -1964,21 +1981,37 @@ class HH4bCommonProcessor(BaseProcessorABC):
             with_name="PtEtaPhiMLorentzVector",
         )
 
-        # VBF jets as in the SPANet inputs: the candidates left over by the Higgs
-        # pairing without the b-tag veto of JetVBF, leading in pt, padded to
-        # 2 + max_num_jets_add_vbf
+        # additional VBF jets: the ones not taken by the Higgs and VBF pairs
+        jet_vbf_idx_not_none = jet_vbf_pair.index[
+            ak.values_astype(~ak.is_none(jet_vbf_pair.pt, axis=1), "bool")
+        ]
         self.select_jets_not_from_idx(
-            "JetGoodVBFCandidatesNoBtagVeto",
-            jet_higgs.index,
-            order_by="pt",
+            "JetAdditionalGoodVBF",
+            ak.concatenate([jet_higgs.index, jet_vbf_idx_not_none], axis=1),
+            order_by=self.jets_add_vbf_order,
             apply_max_btag_wp=False,
         )
+        self.events["JetAdditionalGoodVBF"] = ak.pad_none(
+            self.events["JetAdditionalGoodVBF"],
+            self.max_num_jets_add_vbf,
+            axis=1,
+            clip=True,
+        )
+
+        # the concatenation is done field by field, since concatenating
+        # records with different fields gives a UnionArray
+        jet_colls = [
+            add_fields(jet_vbf_pair, "all"),
+            add_fields(self.events["JetAdditionalGoodVBF"], "all"),
+        ]
         padded = add_fields(
-            ak.pad_none(
-                self.events["JetGoodVBFCandidatesNoBtagVeto"],
-                2 + self.max_num_jets_add_vbf,
-                axis=1,
-                clip=True,
+            ak.zip(
+                {
+                    field: ak.concatenate([coll[field] for coll in jet_colls], axis=1)
+                    for field in jet_colls[0].fields
+                    if field in jet_colls[1].fields
+                },
+                with_name="PtEtaPhiMLorentzVector",
             ),
             "all",
         )
@@ -1998,8 +2031,8 @@ class HH4bCommonProcessor(BaseProcessorABC):
             self.events.JetGoodVBFMergedProvVBFPadded.pt, axis=1
         )
 
-        # mjj, deta and centrality of its two leading-pt jets, with the Higgs
-        # candidates of the pairing
+        # mjj, deta and centrality of the pair, with the Higgs candidates of the
+        # pairing
         self.define_vbf_kinematics(["JetGoodVBFMergedProvVBFPadded"], [0])
 
     def define_vbf_jet_pair(self, jet_vbf_higgs_model):

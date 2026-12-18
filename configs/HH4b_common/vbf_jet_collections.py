@@ -5,10 +5,10 @@ config files so that the two always agree.
 
 - Creating the SPANet training inputs (no `spanet` model and no `run2`
   pairing): `JetGoodVBFPair`, the VBF pair of the approach
-  (`spanet_vbf_candidates`) among the VBF candidates, ordered by pt. The VBF
-  jets fed to SPANet are instead `JetGoodVBFMergedProvVBFPadded`, the VBF
-  candidates leading in pt without the b-tag veto, among which SPANet chooses
-  the pair.
+  (`spanet_vbf_candidates`) among the VBF candidates with the b-tag veto of
+  the approach, ordered by pt. The VBF jets fed to SPANet are instead
+  `JetGoodVBFMergedProvVBFPadded`: the same pair definition followed by the
+  additional VBF jets, among the candidates without the b-tag veto.
 - Applying a pairing (`spanet` model or `run2`): `JetGoodVBFSelectedPair`, the
   VBF pair assigned after the Higgs pairing, ordered by pt.
 - Boosted analysis: `JetGoodVBFEnergyOrdered`, the pair leading in mjj among
