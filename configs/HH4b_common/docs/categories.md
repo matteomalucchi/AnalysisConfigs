@@ -102,8 +102,8 @@ The VBF jet collection the cuts are applied on (`get_vbf_jet_collection` in
 `configs/HH4b_common/vbf_jet_collections.py`) depends on what the workflow does:
 
 - when creating the SPANet training inputs (no `spanet` and no `run2`):
-  `JetGoodVBFMergedProvVBFPadded`, whose first two jets are the pair fed to
-  SPANet (`spanet_vbf_candidates`);
+  `JetGoodVBFPair`, the VBF pair of the approach (`spanet_vbf_candidates`,
+  with the b-tag veto of `JetVBF`), ordered by pt;
 - when a pairing is applied (`spanet` or `run2`): `JetGoodVBFSelectedPair`, the
   VBF pair assigned after the Higgs pairing, ordered by pt;
 - boosted analysis: `JetGoodVBFEnergyOrdered` (pair leading in $m_{jj}$).

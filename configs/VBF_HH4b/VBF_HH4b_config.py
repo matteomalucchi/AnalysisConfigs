@@ -448,8 +448,9 @@ else:
 
 # Save the VBF pair assigned after the pairing (SPANet or Run 2), ordered by pt,
 # with its mjj, deta and centrality: the one used by the VBF categories. When
-# creating the SPANet training inputs the VBF jets are instead the first two of
-# `JetGoodVBFMergedProvVBFPadded`, saved with the training columns above
+# creating the SPANet training inputs the categories use `JetGoodVBFPair` (the
+# pair of the approach), and the VBF jets saved for SPANet are
+# `JetGoodVBFMergedProvVBFPadded` (training columns above)
 if config_options_dict["vbf_analysis"] and applies_pairing(
     config_options_dict["spanet"], config_options_dict["run2"]
 ):

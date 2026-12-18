@@ -4,16 +4,18 @@ VBF study outside the workflow have to use, shared by the workflows and the
 config files so that the two always agree.
 
 - Creating the SPANet training inputs (no `spanet` model and no `run2`
-  pairing): `JetGoodVBFMergedProvVBFPadded`, i.e. the VBF pair fed to SPANet
-  (`spanet_vbf_candidates`) followed by the additional VBF jets. Its first two
-  jets are the VBF pair.
+  pairing): `JetGoodVBFPair`, the VBF pair of the approach
+  (`spanet_vbf_candidates`) among the VBF candidates, ordered by pt. The VBF
+  jets fed to SPANet are instead `JetGoodVBFMergedProvVBFPadded`, the VBF
+  candidates leading in pt without the b-tag veto, among which SPANet chooses
+  the pair.
 - Applying a pairing (`spanet` model or `run2`): `JetGoodVBFSelectedPair`, the
   VBF pair assigned after the Higgs pairing, ordered by pt.
 - Boosted analysis: `JetGoodVBFEnergyOrdered`, the pair leading in mjj among
   the VBF candidates, ordered by energy (built by the boosted workflow).
 """
 
-VBF_TRAINING_JET_COLL = "JetGoodVBFMergedProvVBFPadded"
+VBF_TRAINING_JET_COLL = "JetGoodVBFPair"
 VBF_SELECTED_PAIR_COLL = "JetGoodVBFSelectedPair"
 VBF_BOOSTED_PAIR_COLL = "JetGoodVBFEnergyOrdered"
 

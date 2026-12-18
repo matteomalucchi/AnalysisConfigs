@@ -4,6 +4,7 @@ import copy
 from utils_configs.basic_functions import add_fields
 from configs.HH4b_common.approaches import is_second_like
 from configs.HH4b_common.workflow_common import HH4bCommonProcessor
+from configs.HH4b_common.vbf_jet_collections import VBF_TRAINING_JET_COLL
 from utils_configs.reconstruct_resonances import (
     reconstruct_resonances_from_idx,
     run2_matching_algorithm,
@@ -57,6 +58,7 @@ class VBFHH4bProcessor(HH4bCommonProcessor):
                     self.events.JetGoodClip.index,
                     order_by="pt",
                 )
+                self.select_vbf_candidates_no_btag_veto()
 
             self.define_vbf_pair_collections()
 
@@ -148,12 +150,16 @@ class VBFHH4bProcessor(HH4bCommonProcessor):
                     "JetGoodVBFMergedProvVBFPtFlattenPadded",
                 ]
                 mjj_jet_idxs = [self.max_num_jets_good, self.max_num_jets_good, 0, 0]
+                mjj_jet_colls.append(VBF_TRAINING_JET_COLL)
+                mjj_jet_idxs.append(0)
             else:
                 mjj_jet_colls = [
                     "JetTotalSPANetPadded",
                     "JetGoodVBFMergedProvVBFPadded",
                 ]
                 mjj_jet_idxs = [self.max_num_jets_good, 0]
+                mjj_jet_colls.append(VBF_TRAINING_JET_COLL)
+                mjj_jet_idxs.append(0)
 
             self.define_vbf_kinematics(mjj_jet_colls, mjj_jet_idxs)
 

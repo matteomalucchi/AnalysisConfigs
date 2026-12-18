@@ -88,6 +88,7 @@ def custom_jet_selection(
     jet_tagger="",
     pt_type="pt",
     pt_cut_name="pt",
+    apply_max_btag_wp=True,
 ):
     """
     Custom jet selection function to apply selection on different pt types.
@@ -107,7 +108,8 @@ def custom_jet_selection(
     AK4 jets only, never to the FatJets).
     The pt cut can be given per year as {"default": value, <year>: value}.
     With `max_btag_wp` (e.g. "M") in the object preselection, the jets passing that
-    b-tag working point of the year's algorithm (generic `btagB` field) are rejected.
+    b-tag working point of the year's algorithm (generic `btagB` field) are rejected,
+    unless `apply_max_btag_wp` is False.
     """
     jet_type_default = "Jet" if not "FatJet" in jet_type else "FatJet"
 
@@ -144,7 +146,7 @@ def custom_jet_selection(
     )
 
     obj_param = params_copy.object_preselection[jet_type_obj_presel]
-    if "max_btag_wp" in obj_param.keys():
+    if apply_max_btag_wp and "max_btag_wp" in obj_param.keys():
         btag_threshold = get_btag_working_points(params, year)[obj_param["max_btag_wp"]]
         mask = mask & (events_copy[jet_type_default].btagB < btag_threshold)
     if "dr_jet" in obj_param.keys():
